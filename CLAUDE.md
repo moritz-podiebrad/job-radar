@@ -1,0 +1,92 @@
+# CLAUDE.md – job-radar
+ 
+Kontext für Claude Code. Der vollständige Projektplan steht in `docs/plan.md` und ist maßgeblich. Weicht eine Aufgabe davon ab: erst nachfragen.
+ 
+## Projekt
+ 
+Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur für Arbeit, Adzuna), bereitet sie über Bronze/Silver/Gold auf, rankt sie per Hybrid-Retrieval (BM25 + Embeddings) gegen ein YAML-Profil und verschickt die Top-Treffer per E-Mail. Öffentliches Portfolio-Projekt.
+ 
+## Zusammenarbeit mit Moritz
+ 
+- Lernprojekt: Moritz muss jede Komponente im Interview erklären können.
+- Kleine Schritte. Vor jeder Änderung das Warum einer Entscheidung kurz vor dem Wie erläutern.
+- Code direkt beim Zeigen erklären, kurz.
+- Bei gleichwertigen Alternativen (Architektur, Tools, Umsetzung): Optionen mit Trade-offs zeigen, Moritz entscheidet.
+- Pragmatische, einfache Lösungen bevorzugen (eine Funktion vor einer Klassenhierarchie).
+- Nur das ändern, worum es in der Aufgabe geht. Keine ungefragten Refactorings oder Zusatzfeatures.
+- Unsicherheit offen sagen, nichts erfinden. APIs, Paketversionen und Parameter im Zweifel nachschlagen.
+- Kommunikation auf Deutsch, direkt und knapp, gern Tabellen und Bullet Points.
+- Moritz arbeitet routiniert mit Python, Git, GitHub und VS Code. Neu für ihn: uv. Dagster, dbt und DuckDB im Zweifel erklären.
+ 
+## Umgebung
+ 
+- Windows, PowerShell. Keine Unix-Befehle (`ls`, `grep`, `rm`, `which` …), sondern PowerShell-Äquivalente (`Get-ChildItem`, `Select-String`, `Remove-Item`, `Get-Command` …).
+- Python 3.12, verwaltet über **uv**. Nie `pip` direkt aufrufen.
+  - Paket hinzufügen: `uv add <paket>` bzw. `uv add --dev <paket>`
+  - Ausführen: `uv run <befehl>`
+  - Umgebung herstellen: `uv sync`
+- `uv.lock` wird committet.
+ 
+## Stack
+ 
+| Aufgabe | Tool |
+|---|---|
+| Orchestrierung | Dagster + dagster-dbt |
+| Transformation | dbt-core 1.x + dbt-duckdb |
+| Speicher | DuckDB (Datei unter `data/`) |
+| Ingestion | httpx, tenacity, pydantic |
+| Konfiguration | pydantic-settings, `.env` |
+| Retrieval | DuckDB FTS (BM25), sentence-transformers, Reciprocal Rank Fusion |
+| Digest | Jinja2 + smtplib |
+| Qualität | ruff, pytest, pre-commit, GitHub Actions |
+ 
+## Architektur-Regeln
+ 
+- Schichten: `raw_*` (Bronze, Python) → `stg_*` / `int_*` (Silver, dbt) → `mart_*` (Gold, dbt) → Embeddings/Matches (Python).
+- Bronze speichert API-Antworten unverändert plus `ingested_at`.
+- Idempotenz: Schlüssel `source` + `source_id`. Embeddings nur bei geändertem `content_hash` neu berechnen.
+- Ingestion lädt inkrementell ab dem letzten erfolgreichen Lauf.
+- DuckDB erlaubt nur einen schreibenden Prozess: Dagster-Runs seriell ausführen.
+- Personenbezogene Felder (Ansprechpartner, Kontakt-Mails, Telefonnummern) werden spätestens in `stg_*` verworfen.
+ 
+## Daten & Secrets
+ 
+- Nie committen: `.env`, `data/`, `config/search.yaml`, echte Profile unter `profiles/` (nur `example.yaml` gehört ins Repo).
+- Test-Fixtures sind gekürzte, anonymisierte API-Antworten.
+- Tests und CI machen keine echten API-Calls.
+- APIs respektvoll nutzen: moderate Rate, Retries mit Backoff, keine technischen Sperren umgehen.
+ 
+## Konventionen
+ 
+- Sprache für Code, Kommentare, Commit-Messages und README: Englisch. *(Annahme, mit Moritz bestätigen)*
+- Commit-Messages nach Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`.
+- dbt: Präfixe `stg_`, `int_`, `mart_`. Sources in `sources.yml`, Tests und Doku in `schema.yml`.
+- Zeilenenden: `.gitattributes` mit `* text=auto eol=lf`.
+ 
+## Coding-Stil
+ 
+- PEP 8, durchgesetzt über ruff (Lint + Format). Type Hints für alle Funktionssignaturen. Google-Style-Docstrings für alle öffentlichen Funktionen (ruff-pydocstyle mit `convention = "google"`).
+- Kommentare knapp und präzise: das Warum, nicht das Was.
+- Keine Magic Numbers: benannte Konstante im Modul oder Parameter in `config/params.yaml` (z. B. Top-N, RRF-k, Embedding-Modell, Batch-Größen). Secrets gehören in `.env`, nie in `params.yaml`.
+- Random Seeds, falls Zufall im Spiel ist (z. B. Eval-Splits in Phase 2), immer aus `config/params.yaml`.
+- Wiederverwendbarer Code gehört nach `src/job_radar/`. Notebooks dienen nur der Exploration und setzen ausschließlich Funktionen aus `src/` zusammen.
+- Stepdown Rule: höchst aggregierte Funktion zuerst, direkt gefolgt von den aufgerufenen Teilfunktionen.
+- Prüfungen: Logik in pytest-Tests, Datenprüfungen als pydantic-Validierung, dbt-Tests oder Dagster-Asset-Checks. Kein `assert` im Produktionscode.
+ 
+## Befehle
+ 
+*Werden in M0 eingerichtet.*
+ 
+| Zweck | Befehl |
+|---|---|
+| Umgebung herstellen | `uv sync` |
+| Tests | `uv run pytest` |
+| Lint / Format | `uv run ruff check .` / `uv run ruff format .` |
+| Dagster-UI + Daemon | `uv run dagster dev` |
+| dbt | `uv run dbt build --project-dir dbt --profiles-dir dbt` |
+ 
+## Stand
+ 
+- Aktueller Meilenstein: **M0 – Repo-Setup** (siehe `docs/plan.md`, Abschnitt 9).
+- Nach Abschluss eines Meilensteins diesen Abschnitt aktualisieren.
+ 
