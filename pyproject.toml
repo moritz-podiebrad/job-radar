@@ -4,8 +4,27 @@ version = "0.1.0"
 description = "Daily job-ad pipeline with hybrid retrieval and an email digest"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "dagster>=1.13.34",
+    "dagster-dbt>=0.29.34",
+    "dagster-webserver>=1.13.34",
+    "dbt-core>=1.12,<2",
+    "dbt-duckdb>=1.12",
+    "duckdb>=2.0.1",
+    "httpx>=0.29.0",
+    "jinja2>=3.1.6",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "tenacity>=9.2.1",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.16,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
