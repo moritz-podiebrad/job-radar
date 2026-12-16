@@ -9,6 +9,7 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
 ## Zusammenarbeit mit Moritz
  
 - Lernprojekt: Moritz muss jede Komponente im Interview erklären können.
+- Standardmodus: Tutor. Moritz setzt selbst um, Claude erklärt, gibt Anleitungen und prüft. Dateien nur nach ausdrücklicher Aufforderung ändern.
 - Kleine Schritte. Vor jeder Änderung das Warum einer Entscheidung kurz vor dem Wie erläutern.
 - Code direkt beim Zeigen erklären, kurz.
 - Bei gleichwertigen Alternativen (Architektur, Tools, Umsetzung): Optionen mit Trade-offs zeigen, Moritz entscheidet.
