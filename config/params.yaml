@@ -1,0 +1,14 @@
+# Tuning parameters for job-radar.
+# No secrets here: those belong in .env.
+
+retrieval:
+  # Reciprocal Rank Fusion constant; 60 is the common default from the original paper.
+  rrf_k: 60
+  # Multilingual sentence-transformers model; starting point, compared in M5.
+  embedding_model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+  # Texts per model call; matches the sentence-transformers default.
+  embedding_batch_size: 32
+
+digest:
+  # Number of matches per email.
+  top_n: 10

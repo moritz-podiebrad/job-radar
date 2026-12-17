@@ -1,0 +1,7 @@
+# Fictional example profile: copy to profiles/<name>.yaml and adjust. Your copy stays local.
+
+skills: [Python, SQL, Excel, Statistik]
+interests: [Datenanalyse, Data Engineering]
+# Hard filters: an ad must mention every must_have term and none of the no_go terms.
+must_have: [Festanstellung]
+no_go: [Zeitarbeit, Vertrieb]
