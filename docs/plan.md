@@ -196,18 +196,18 @@ DUCKDB_PATH=data/job_radar.duckdb
 **Suchkonfiguration** (`config/search.yaml`):
  
 ```yaml
-quellen: [ba, adzuna]
-suchbegriffe: [Data Engineer, Data Scientist]  # wird iterativ erweitert
-ort: Beispielstadt
-umkreis_km: 50
+sources: [ba, adzuna]
+keywords: [Data Engineer, Data Scientist]
+location: Beispielstadt
+radius_km: 50
 remote: true
 ```
  
 **Profil** (`profiles/<name>.yaml`):
  
 ```yaml
-skills: [Python, SQL, dbt, Organische Chemie]
-interessen: [Chemie + Daten, Data Engineering]
+skills: [Python, SQL, Excel, Statistik]
+interests: [Datenanalyse, Data Engineering]
 must_have: [Festanstellung]
 no_go: [Zeitarbeit, Vertrieb]
 ```
