@@ -1,19 +1,19 @@
 # job-radar – Projektplan v1
- 
+
 Stand: 16.12.2026 · Status: Planung v1 abgeschlossen, Phase 2 offen
- 
+
 ---
- 
+
 ## 1. Ziel
- 
+
 - Öffentliches Python-Portfolio-Projekt mit Fokus **Data Engineering** und **RAG-artigem Retrieval**
 - Täglich neue Stellen aus öffentlichen Quellen laden, aufbereiten, gegen ein persönliches Profil ranken und die Top-Treffer per E-Mail verschicken
 - Lernfokus: Moritz soll Architektur, Pipeline und Retrieval im Interview erklären können
- 
+
 ---
- 
+
 ## 2. Entscheidungen
- 
+
 | Thema | Entscheidung | Begründung / Notiz |
 |---|---|---|
 | Sprache | Python | Data-Stack, BS4-Erfahrung, Retrieval-Libs |
@@ -32,11 +32,11 @@ Stand: 16.12.2026 · Status: Planung v1 abgeschlossen, Phase 2 offen
 | Digest | E-Mail | SMTP mit App-Passwort |
 | LLM-Begründungen | Phase 2 | v1 ohne API-Kosten |
 | Kosten v1 | 0 € | |
- 
+
 ---
- 
+
 ## 3. Stack
- 
+
 | Schicht | Tool | Aufgabe |
 |---|---|---|
 | Umgebung | uv | Python-Version, venv, Dependencies |
@@ -51,15 +51,15 @@ Stand: 16.12.2026 · Status: Planung v1 abgeschlossen, Phase 2 offen
 | Digest | smtplib + Jinja2 | HTML-Mail mit Top-Treffern |
 | Qualität | pytest, ruff, pre-commit | Tests, Lint/Format, Checks vor Commit |
 | CI | GitHub Actions | automatische Prüfung bei jedem Push |
- 
+
 Python-Version: 3.12 (Kompatibilität in M0 prüfen).
- 
+
 ---
- 
+
 ## 4. Architektur
- 
+
 ### 4.1 Datenfluss (Medallion)
- 
+
 ```
 BA-API          Adzuna-API
    │                │
@@ -81,9 +81,9 @@ stg_ba_jobs    stg_adzuna_jobs        ← Silver (dbt)
              │
         email_digest                  ← Output
 ```
- 
+
 ### 4.2 Assets
- 
+
 | Asset | Schicht | Technik | Inhalt |
 |---|---|---|---|
 | `raw_ba_jobs` | Bronze | Python | BA-Ergebnisse unverändert als JSON + `ingested_at` |
@@ -96,35 +96,35 @@ stg_ba_jobs    stg_adzuna_jobs        ← Silver (dbt)
 | `job_embeddings` | Gold | Python | Embeddings nur für neue/geänderte Anzeigen |
 | `job_matches` | Gold | Python | Hybrid-Ranking gegen Profil |
 | `email_digest` | Output | Python | Top-N neue Treffer per Mail, Versand protokolliert |
- 
+
 ### 4.3 Inkrementelle Logik & Idempotenz
- 
+
 - **Watermark:** Ingestion lädt alles seit dem letzten erfolgreichen Lauf (Datumsfilter der APIs) → keine Lücken, wenn der PC aus war
 - **Schlüssel:** `source` + `source_id`; erneutes Laden erzeugt keine Duplikate
 - **Content-Hash:** Embeddings werden nur bei neuem oder geändertem Hash berechnet
 - **Digest-Log:** bereits gemeldete Treffer werden nicht erneut verschickt
 - **DuckDB-Einschränkung:** nur ein schreibender Prozess gleichzeitig → Dagster-Runs seriell ausführen (In-Process-Executor oder Concurrency-Limit)
- 
+
 ### 4.4 Datenqualität
- 
+
 - pydantic-Validierung bei der Ingestion
 - dbt-Tests: `unique` / `not_null` auf Schlüsseln, `accepted_values`, Source-Freshness
 - dbt-Tests erscheinen in Dagster als Asset-Checks
 - Volumen-Check: Warnung bei 0 neuen Anzeigen
- 
+
 ### 4.5 Retrieval v1
- 
+
 - **Query:** Profil-YAML wird zu Query-Text
 - **Keyword:** BM25 über DuckDB FTS, deutscher Stemmer
 - **Dense:** multilinguales sentence-transformers-Modell, Cosine-Similarity in DuckDB
 - **Fusion:** Reciprocal Rank Fusion aus beiden Rankings
 - **Filter:** `must_have`, `no_go` aus dem Profil
 - **Hinweis:** Adzuna-Anzeigen haben nur Auszüge → schwächeres Dense-Signal
- 
+
 ---
- 
+
 ## 5. Repo-Struktur
- 
+
 ```
 job-radar/
 ├── pyproject.toml
@@ -169,13 +169,13 @@ job-radar/
     ├── architecture.md
     └── decisions/             # Entscheidungsprotokolle
 ```
- 
+
 ---
- 
+
 ## 6. Konfiguration & Secrets
- 
+
 `.env` (nie im Repo, Vorlage in `.env.example`):
- 
+
 ```
 ADZUNA_APP_ID=
 ADZUNA_APP_KEY=
@@ -186,15 +186,15 @@ SMTP_PASSWORD=
 DIGEST_TO=
 DUCKDB_PATH=data/job_radar.duckdb
 ```
- 
+
 `.gitignore` u. a.: `.env`, `data/`, `config/search.yaml`, `profiles/*.yaml` außer `example.yaml`
- 
+
 ---
- 
+
 ## 7. Templates
- 
+
 **Suchkonfiguration** (`config/search.yaml`):
- 
+
 ```yaml
 sources: [ba, adzuna]
 keywords: [Data Engineer, Data Scientist]
@@ -202,30 +202,30 @@ location: Beispielstadt
 radius_km: 50
 remote: true
 ```
- 
+
 **Profil** (`profiles/<name>.yaml`):
- 
+
 ```yaml
 skills: [Python, SQL, Excel, Statistik]
 interests: [Datenanalyse, Data Engineering]
 must_have: [Festanstellung]
 no_go: [Zeitarbeit, Vertrieb]
 ```
- 
+
 ---
- 
+
 ## 8. Rechtliches & Compliance
- 
+
 - Nur öffentliche APIs, moderate Request-Rate, keine technischen Sperren umgehen
 - Keine gescrapten Daten im Repo
 - Personenbezogene Felder (Ansprechpartner, Kontakt-Mails) werden im Silver-Layer verworfen
 - Adzuna: Call-Limits pro Key einhalten; Attribution nur bei Veröffentlichung von Daten nötig
 - Keine Rechtsberatung
- 
+
 ---
- 
+
 ## 9. Meilensteine
- 
+
 | # | Meilenstein | Ergebnis |
 |---|---|---|
 | M0 | Repo-Setup | uv, Struktur, ruff, pytest, pre-commit, CI, LICENSE, CLAUDE.md, README-Gerüst |
@@ -236,26 +236,25 @@ no_go: [Zeitarbeit, Vertrieb]
 | M5 | Retrieval | BM25, Embeddings, Fusion, Filter |
 | M6 | Digest + Schedule | E-Mail-Versand, Digest-Log, täglicher Schedule |
 | M7 | Doku & Release v1 | README mit Architekturdiagramm, Entscheidungsprotokolle |
- 
+
 **Arbeitsweise:** kleine Schritte, jeder Meilenstein wird erklärt, Moritz reviewt die Diffs.
- 
+
 ---
- 
+
 ## 10. Phase 2 (offen)
- 
+
 - Embedding-Modelle per Eval-Set vergleichen (Precision@k, nDCG)
 - Reranker (Cross-Encoder)
 - LLM-Begründungen (API / lokal / weglassen)
 - Feedback & Labeling der Treffer
 - Aufbewahrungsdauer alter Anzeigen
 - Optional: Migration auf dbt v2
- 
+
 ---
- 
+
 ## 11. Vor M0 prüfen
- 
+
 - BA-API: Felder, Datumsfilter, Detail-Endpunkt für Volltexte
 - Adzuna: Länge der Beschreibungen, aktuelle Call-Limits
 - Mail-Account mit SMTP-Zugang / App-Passwort
 - Kompatible Versionen von Dagster, dagster-dbt, dbt-core und dbt-duckdb unter Python 3.12 / Windows
- 
