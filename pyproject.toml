@@ -28,3 +28,27 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors: PEP 8 style
+    "W",    # pycodestyle warnings: PEP 8 whitespace
+    "F",    # pyflakes: unused imports, undefined names
+    "I",    # isort: import order
+    "B",    # flake8-bugbear: common bug patterns
+    "UP",   # pyupgrade: modern Python syntax
+    "D",    # pydocstyle: docstrings
+    "ANN",  # flake8-annotations: type hints on all signatures
+    "S101", # no assert in production code
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Test names describe themselves, and pytest relies on assert.
+"tests/**" = ["D", "S101"]
+
+[tool.pytest]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib"]
