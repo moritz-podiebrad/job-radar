@@ -17,7 +17,7 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
 - Nur das ändern, worum es in der Aufgabe geht. Keine ungefragten Refactorings oder Zusatzfeatures.
 - Unsicherheit offen sagen, nichts erfinden. APIs, Paketversionen und Parameter im Zweifel nachschlagen.
 - Kommunikation auf Deutsch, direkt und knapp, gern Tabellen und Bullet Points.
-- Moritz arbeitet routiniert mit Python, Git, GitHub und VS Code. Neu für ihn: uv. Dagster, dbt und DuckDB im Zweifel erklären.
+- Programmier- und Tooling-Konzepte gründlich und einfach erklären, mit Analogien; Fachbegriffe beim ersten Auftreten definieren.
 
 ## Umgebung
 
@@ -59,7 +59,7 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
 
 ## Konventionen
 
-- Sprache für Code, Kommentare, Commit-Messages und README: Englisch. *(Annahme, mit Moritz bestätigen)*
+- Sprache für Code, Kommentare, Commit-Messages und README: Englisch.
 - Commit-Messages nach Conventional Commits: `feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`.
 - dbt: Präfixe `stg_`, `int_`, `mart_`. Sources in `sources.yml`, Tests und Doku in `schema.yml`.
 - Zeilenenden: `.gitattributes` mit `* text=auto eol=lf`.
@@ -76,17 +76,18 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
 
 ## Befehle
 
-*Werden in M0 eingerichtet.*
-
 | Zweck | Befehl |
 |---|---|
 | Umgebung herstellen | `uv sync` |
+| Git-Hooks installieren (einmal pro Klon) | `uv run pre-commit install` |
+| Alle Hooks manuell ausführen | `uv run pre-commit run --all-files` |
 | Tests | `uv run pytest` |
 | Lint / Format | `uv run ruff check .` / `uv run ruff format .` |
-| Dagster-UI + Daemon | `uv run dagster dev` |
-| dbt | `uv run dbt build --project-dir dbt --profiles-dir dbt` |
+| Dagster-UI + Daemon (ab M1) | `uv run dagster dev` |
+| dbt (ab M2) | `uv run dbt build --project-dir dbt --profiles-dir dbt` |
 
 ## Stand
 
-- Aktueller Meilenstein: **M0 – Repo-Setup** (siehe `docs/plan.md`, Abschnitt 9).
-- Nach Abschluss eines Meilensteins diesen Abschnitt aktualisieren.
+- Abgeschlossen: **M0 – Repo-Setup** (17.12.2026)
+- Aktueller Meilenstein: **M1 – BA-Ingestion** (siehe `docs/plan.md`, Abschnitt 9).
+- Nach Abschluss eines Meilensteins diesen Abschnitt und die Roadmap in `README.md` aktualisieren.
