@@ -221,3 +221,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- job-radar ---------------------------------------------------------
+# Local DuckDB data: never commit (privacy, database rights)
+/data/
+
+# Personal search config and profiles: only the templates are public
+/config/search.yaml
+/profiles/*
+!/profiles/example.yaml
+
+# dbt artifacts, created when dbt runs
+/dbt/target/
+/dbt/logs/
+/dbt/dbt_packages/
+/dbt/.user.yml
+
+# Dagster temp home, created by `dagster dev` without DAGSTER_HOME
+.tmp_dagster_home_*/
