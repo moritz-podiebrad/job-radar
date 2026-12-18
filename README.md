@@ -6,7 +6,7 @@
 
 A local data pipeline that collects new job ads every day, ranks them against a personal profile and emails the best matches.
 
-> **Status:** work in progress. The repository setup (milestone M0) is done; the pipeline itself is being built step by step. See the [roadmap](#roadmap).
+> **Status:** work in progress. Milestones M0 (repository setup) and M1 (BA ingestion) are done; the pipeline is being built step by step. See the [roadmap](#roadmap).
 
 ## How it works
 
@@ -55,9 +55,18 @@ cd job-radar
 uv sync                       # create .venv with Python 3.12 and all dependencies
 uv run pre-commit install     # enable the Git hooks (once per clone)
 Copy-Item .env.example .env   # then fill in your own values
+Copy-Item config/search.example.yaml config/search.yaml   # then set your keywords and location
 ```
 
 `.env` holds API keys and SMTP credentials and is never committed.
+
+## Running the pipeline
+
+```powershell
+uv run dagster dev    # opens the Dagster UI at http://127.0.0.1:3000
+```
+
+In the UI, open **Assets → raw_ba_jobs** and click **Materialize**. The first run loads the last 30 days; later runs fetch only new or changed ads.
 
 ## Development
 
@@ -84,7 +93,7 @@ docs/            project plan and decision records
 | Milestone | Scope | Status |
 |---|---|---|
 | M0 | Repository setup: uv, ruff, pytest, pre-commit, CI | ✅ done |
-| M1 | Ingestion from the Bundesagentur für Arbeit API | planned |
+| M1 | Ingestion from the Bundesagentur für Arbeit API | ✅ done |
 | M2 | dbt models: staging, lifecycle, corpus | planned |
 | M3 | Adzuna as second source, cross-source deduplication | planned |
 | M4 | Data quality: asset checks, freshness, volume checks | planned |

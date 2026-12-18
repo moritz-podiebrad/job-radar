@@ -49,6 +49,7 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
 - Ingestion lädt inkrementell ab dem letzten erfolgreichen Lauf.
 - DuckDB erlaubt nur einen schreibenden Prozess: Dagster-Runs seriell ausführen.
 - Personenbezogene Felder (Ansprechpartner, Kontakt-Mails, Telefonnummern) werden spätestens in `stg_*` verworfen.
+- Bronze: eine Zeile pro Anzeigen-Version, Schlüssel `(source_id, changed_at)`; Silver wählt die neueste Version je `source` + `source_id`.
 
 ## Daten & Secrets
 
@@ -88,6 +89,6 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
 
 ## Stand
 
-- Abgeschlossen: **M0 – Repo-Setup** (17.12.2026)
-- Aktueller Meilenstein: **M1 – BA-Ingestion** (siehe `docs/plan.md`, Abschnitt 9).
+- Abgeschlossen: **M0 – Repo-Setup** (17.12.2026), **M1 – BA-Ingestion** (18.12.2026)
+- Aktueller Meilenstein: **M2 – dbt Silver/Gold (BA)** (siehe `docs/plan.md`, Abschnitt 9).
 - Nach Abschluss eines Meilensteins diesen Abschnitt und die Roadmap in `README.md` aktualisieren.

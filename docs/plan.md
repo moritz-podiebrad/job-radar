@@ -142,7 +142,10 @@ job-radar/
 │   ├── ingestion/
 │   │   ├── ba.py
 │   │   ├── adzuna.py
-│   │   └── schemas.py         # pydantic-Modelle
+│   │   ├── schemas.py         # pydantic-Modelle
+│   │   ├── bronze.py          # Bronze-Tabellen in DuckDB
+│   │   ├── watermark.py       # Suchfenster für inkrementelle Läufe
+│   │   └── pipeline.py        # Ablauf eines Ingestion-Laufs
 │   ├── retrieval/
 │   │   ├── bm25.py
 │   │   ├── embeddings.py
