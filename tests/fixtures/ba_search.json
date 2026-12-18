@@ -1,0 +1,106 @@
+{
+  "ergebnisliste": [
+    {
+      "stellenangebotsart": "ARBEIT",
+      "stellenangebotsTitel": "Data Engineer (m/w/d)",
+      "quereinstiegGeeignet": false,
+      "arbeitszeitSchichtNachtWochenende": false,
+      "arbeitszeitTeilzeitAbend": false,
+      "arbeitszeitTeilzeitNachmittag": false,
+      "arbeitszeitTeilzeitVormittag": false,
+      "arbeitszeitTeilzeitFlexibel": false,
+      "arbeitszeitVollzeit": true,
+      "eintrittszeitraum": {
+        "von": "2026-12-15"
+      },
+      "verguetungsangabe": "KEINE_ANGABEN",
+      "vertragsdauer": "KEINE_ANGABE",
+      "istGeringfuegigeBeschaeftigung": false,
+      "stellenlokationen": [
+        {
+          "adresse": {
+            "plz": "35099",
+            "ort": "Musterhausen",
+            "region": "HESSEN",
+            "land": "DEUTSCHLAND"
+          },
+          "breite": 50.9104387,
+          "laenge": 8.7012655
+        }
+      ],
+      "homeofficemoeglich": true,
+      "homeofficetyp": "NACH_VEREINBARUNG",
+      "veroeffentlichungszeitraum": {
+        "von": "2026-12-15"
+      },
+      "datumErsteVeroeffentlichung": "2026-12-15",
+      "aenderungsdatum": "2026-12-15T11:20:09.944",
+      "externeURL": "https://www.example.com/job/1",
+      "hauptberuf": "Data Engineer",
+      "firma": "Muster AG",
+      "referenznummer": "10000-1000000001-S",
+      "entfernung": 37,
+      "alleBerufe": [
+        "Data Engineer"
+      ]
+    },
+    {
+      "stellenangebotsart": "ARBEIT",
+      "stellenangebotsTitel": "Data Engineer Python/SQL (m/w/d)",
+      "quereinstiegGeeignet": false,
+      "arbeitszeitSchichtNachtWochenende": false,
+      "arbeitszeitTeilzeitAbend": false,
+      "arbeitszeitTeilzeitNachmittag": false,
+      "arbeitszeitTeilzeitVormittag": false,
+      "arbeitszeitTeilzeitFlexibel": false,
+      "arbeitszeitVollzeit": true,
+      "eintrittszeitraum": {
+        "von": "2027-02-01"
+      },
+      "verguetungsangabe": "KEINE_ANGABEN",
+      "vertragsdauer": "UNBEFRISTET",
+      "istGeringfuegigeBeschaeftigung": false,
+      "stellenlokationen": [
+        {
+          "adresse": {
+            "plz": "35390",
+            "ort": "Beispielstadt",
+            "region": "HESSEN",
+            "land": "DEUTSCHLAND"
+          },
+          "breite": 50.6151203,
+          "laenge": 8.6803471
+        }
+      ],
+      "homeofficemoeglich": false,
+      "chiffrenummer": "12345678",
+      "veroeffentlichungszeitraum": {
+        "von": "2026-12-14"
+      },
+      "datumErsteVeroeffentlichung": "2026-11-02",
+      "aenderungsdatum": "2026-12-14T14:07:03.171",
+      "externeURL": "https://www.example.com/job/2",
+      "hauptberuf": "Data Engineer",
+      "firma": "Beispiel GmbH",
+      "referenznummer": "10000-1000000002-S",
+      "entfernung": 4,
+      "alleBerufe": [
+        "Data Engineer"
+      ]
+    }
+  ],
+  "maxErgebnisse": 2,
+  "page": 1,
+  "size": 100,
+  "woOutput": {
+    "bereinigterOrt": "Beispielstadt",
+    "suchmodus": "UMKREISSUCHE",
+    "koordinaten": [
+      {
+        "lat": 50.58,
+        "lon": 8.67
+      }
+    ]
+  },
+  "facetten": {}
+}

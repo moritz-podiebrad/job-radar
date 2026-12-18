@@ -1,0 +1,58 @@
+{
+  "stellenangebotsart": "ARBEIT",
+  "stellenangebotsTitel": "Data Engineer (m/w/d)",
+  "quereinstiegGeeignet": false,
+  "stellenangebotsBeschreibung": "Deutsch \n\nData Engineer (m/w/d) \n\nDie Muster AG ist ein fiktives Unternehmen. Für unser Datenteam suchen wir ab sofort Verstärkung in Vollzeit. \n\nIhre Aufgaben: \n * Aufbau und Betrieb von Datenpipelines mit Python und SQL \n * Modellierung von Daten im Data Warehouse \n * Zusammenarbeit mit Analytics & Fachbereichen \n\nIhr Profil: \n * Studium der Informatik oder vergleichbare Qualifikation \n * Erfahrung mit Python, SQL und Git; Kenntnisse in Docker sind ein Plus \n * Sehr gute Deutsch- und gute Englischkenntnisse \n\nWir bieten: \n * Hybrides Arbeiten nach Vereinbarung \n * 30 Tage Urlaub und flexible Arbeitszeiten \n\nBitte bewerben Sie sich über unser Karriereportal.",
+  "arbeitszeitSchichtNachtWochenende": false,
+  "arbeitszeitTeilzeitAbend": false,
+  "arbeitszeitTeilzeitNachmittag": false,
+  "arbeitszeitTeilzeitVormittag": false,
+  "arbeitszeitTeilzeitFlexibel": false,
+  "arbeitszeitVollzeit": true,
+  "eintrittszeitraum": {
+    "von": "2026-12-15"
+  },
+  "verguetungsangabe": "KEINE_ANGABEN",
+  "vertragsdauer": "KEINE_ANGABE",
+  "istGeringfuegigeBeschaeftigung": false,
+  "istBehinderungGefordert": false,
+  "stellenlokationen": [
+    {
+      "adresse": {
+        "plz": "35099",
+        "ort": "Musterhausen",
+        "region": "HESSEN",
+        "land": "DEUTSCHLAND"
+      },
+      "breite": 50.9104387,
+      "laenge": 8.7012655
+    },
+    {
+      "adresse": {
+        "plz": "70173",
+        "ort": "Neustadt am Beispielsee",
+        "region": "BADEN_WUERTTEMBERG",
+        "land": "DEUTSCHLAND"
+      },
+      "breite": 48.7758459,
+      "laenge": 9.1829321
+    }
+  ],
+  "homeofficemoeglich": true,
+  "homeofficetyp": "NACH_VEREINBARUNG",
+  "istPrivateArbeitsvermittlung": false,
+  "istArbeitnehmerUeberlassung": false,
+  "veroeffentlichungszeitraum": {
+    "von": "2026-12-15"
+  },
+  "datumErsteVeroeffentlichung": "2026-12-15",
+  "aenderungsdatum": "2026-12-15T11:20:09.944",
+  "externeURL": "https://www.example.com/job/1",
+  "istBetreut": false,
+  "hauptberuf": "Data Engineer",
+  "hauptberufId": 135872,
+  "firma": "Muster AG",
+  "allianzpartnerUrl": "www.example.com",
+  "allianzpartnerName": "example.com",
+  "referenznummer": "10000-1000000001-S"
+}
