@@ -116,3 +116,101 @@ def test_gives_up_after_max_attempts() -> None:
         ba.fetch_job_details(client, REFERENCE_NUMBER)
 
     assert len(calls) == ba.RETRY_ATTEMPTS
+
+
+SEARCH_ARGS = {
+    "keyword": "Data Engineer",
+    "location": "Beispielstadt",
+    "radius_km": 50,
+    "published_since_days": 7,
+}
+
+
+def make_search_page(total: int, reference_numbers: list[str]) -> dict:
+    """Search response holding one copy of the fixture job per reference number."""
+    template = load_fixture("ba_search.json")["ergebnisliste"][0]
+    page = {"maxErgebnisse": total, "page": 1, "size": 100}
+    if reference_numbers:
+        page["ergebnisliste"] = [
+            {**template, "referenznummer": number} for number in reference_numbers
+        ]
+    return page
+
+
+def test_search_jobs_sends_query_and_returns_raw_jobs() -> None:
+    requests = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=load_fixture("ba_search.json"))
+
+    with make_client(handler) as client:
+        jobs = ba.search_jobs(client, **SEARCH_ARGS, page_size=100)
+
+    assert jobs == load_fixture("ba_search.json")["ergebnisliste"]
+    assert len(requests) == 1
+    assert dict(requests[0].url.params) == {
+        "was": "Data Engineer",
+        "wo": "Beispielstadt",
+        "umkreis": "50",
+        "angebotsart": "1",
+        "veroeffentlichtseit": "7",
+        "size": "100",
+        "page": "1",
+    }
+
+
+def test_search_jobs_fetches_all_pages() -> None:
+    pages = {
+        "1": make_search_page(total=3, reference_numbers=["A-1", "A-2"]),
+        "2": make_search_page(total=3, reference_numbers=["A-3"]),
+    }
+    requested_pages = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        page = request.url.params["page"]
+        requested_pages.append(page)
+        return httpx.Response(200, json=pages[page])
+
+    with make_client(handler) as client:
+        jobs = ba.search_jobs(client, **SEARCH_ARGS, page_size=2)
+
+    assert [job["referenznummer"] for job in jobs] == ["A-1", "A-2", "A-3"]
+    assert requested_pages == ["1", "2"]
+
+
+def test_search_jobs_without_hits_returns_empty_list() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=make_search_page(0, []))
+
+    with make_client(handler) as client:
+        assert ba.search_jobs(client, **SEARCH_ARGS, page_size=100) == []
+
+
+def test_search_jobs_stops_at_empty_page() -> None:
+    # Guards against an API that caps the page depth below the reported total.
+    pages = {
+        "1": make_search_page(total=500, reference_numbers=["A-1", "A-2"]),
+        "2": make_search_page(total=500, reference_numbers=[]),
+    }
+    requested_pages = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        page = request.url.params["page"]
+        requested_pages.append(page)
+        return httpx.Response(200, json=pages[page])
+
+    with make_client(handler) as client:
+        jobs = ba.search_jobs(client, **SEARCH_ARGS, page_size=2)
+
+    assert len(jobs) == 2
+    assert requested_pages == ["1", "2"]
+
+
+def test_search_jobs_detects_missing_job_list() -> None:
+    # Hits reported but no "ergebnisliste": the field was probably renamed.
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=make_search_page(5, []))
+
+    with make_client(handler) as client, pytest.raises(ba.BaResponseError):
+        ba.search_jobs(client, **SEARCH_ARGS, page_size=100)

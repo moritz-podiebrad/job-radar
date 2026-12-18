@@ -7,13 +7,16 @@ from typing import Any
 import httpx
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 
-from job_radar.ingestion.schemas import BaJobDetails
+from job_radar.ingestion.schemas import BaJobDetails, BaSearchResponse
 
 BASE_URL = "https://rest.arbeitsagentur.de/jobboerse/jobsuche-service"
+SEARCH_PATH = "/pc/v6/jobs"
 # The details endpoint expects the reference number base64-encoded.
 DETAILS_PATH = "/pc/v4/jobdetails/{encoded_reference_number}"
 USER_AGENT = "job-radar/0.1 (private, non-commercial)"
 TIMEOUT_SECONDS = 30.0
+# "angebotsart" 1 means regular employment: no self-employment, training or internships.
+OFFER_TYPE_EMPLOYMENT = 1
 
 RETRY_ATTEMPTS = 4
 # Waits 2, 4, 8 seconds between attempts.
@@ -22,6 +25,10 @@ RETRY_MAX_WAIT_SECONDS = 30
 # 403 is included because the BA sporadically rejects valid requests with it
 # (see bundesAPI/jobsuche-api issue #60).
 RETRYABLE_STATUS_CODES = {httpx.codes.FORBIDDEN, httpx.codes.TOO_MANY_REQUESTS}
+
+
+class BaResponseError(Exception):
+    """The BA API answered in an unexpected format."""
 
 
 def create_client(api_key: str, request_delay_seconds: float) -> httpx.Client:
@@ -46,6 +53,57 @@ def create_client(api_key: str, request_delay_seconds: float) -> httpx.Client:
         timeout=TIMEOUT_SECONDS,
         event_hooks={"request": [wait_before_request]},
     )
+
+
+def search_jobs(
+    client: httpx.Client,
+    keyword: str,
+    location: str,
+    radius_km: int,
+    published_since_days: int,
+    page_size: int,
+) -> list[dict[str, Any]]:
+    """Fetch all result pages of one BA job search.
+
+    Args:
+        client: Client from ``create_client``.
+        keyword: Search term, e.g. a job title.
+        location: Place the search radius is measured from.
+        radius_km: Search radius around ``location``.
+        published_since_days: Only ads published within this many days.
+        page_size: Results per request.
+
+    Returns:
+        All job ads found, each unchanged as returned by the API.
+
+    Raises:
+        BaResponseError: If the API reports hits but sends no job list, which
+            points to a renamed field.
+        httpx.HTTPError: If a request still fails after all retries.
+        pydantic.ValidationError: If fields the pipeline relies on are missing.
+    """
+    query = {
+        "was": keyword,
+        "wo": location,
+        "umkreis": radius_km,
+        "angebotsart": OFFER_TYPE_EMPLOYMENT,
+        "veroeffentlichtseit": published_since_days,
+        "size": page_size,
+    }
+    jobs: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        raw = _get_json(client, SEARCH_PATH, params={**query, "page": page})
+        response = BaSearchResponse.model_validate(raw)
+        if page == 1 and response.total > 0 and not response.jobs:
+            raise BaResponseError(
+                f"API reports {response.total} hits but sent no 'ergebnisliste'"
+            )
+        jobs.extend(raw.get("ergebnisliste", []))
+        # An empty page also ends the loop, in case the API caps the page depth.
+        if not response.jobs or page * page_size >= response.total:
+            return jobs
+        page += 1
 
 
 def fetch_job_details(client: httpx.Client, reference_number: str) -> dict[str, Any]:
