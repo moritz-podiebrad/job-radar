@@ -354,6 +354,19 @@ wheels = [
 ]
 
 [[package]]
+name = "dagster-duckdb"
+version = "0.29.34"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "dagster" },
+    { name = "duckdb" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/21/34/b7b6ab7881f90b141b551bf6792f833253bb35a12acdd8c689d43eeb5ae7/dagster_duckdb-0.29.34.tar.gz", hash = "sha256:e4fd9e8d207449c9fafbbddf7bbd0a143c67bd6c01dd0bb1067a8237850c04be", size = 125281, upload-time = "2026-12-15T19:03:01.167Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/45/96/e37a3910b77302a35981540a3934fef8d4de75821793d3662b48846c9636/dagster_duckdb-0.29.34-py3-none-any.whl", hash = "sha256:2b94bfb5d54a7dc44204fbd5f5a3f7bd39356b088145f2e964ad51cf77ad48a4", size = 10602, upload-time = "2026-12-15T19:03:00.067Z" },
+]
+
+[[package]]
 name = "dagster-graphql"
 version = "1.13.34"
 source = { registry = "https://pypi.org/simple" }
@@ -933,6 +946,7 @@ source = { editable = "." }
 dependencies = [
     { name = "dagster" },
     { name = "dagster-dbt" },
+    { name = "dagster-duckdb" },
     { name = "dagster-webserver" },
     { name = "dbt-core" },
     { name = "dbt-duckdb" },
@@ -956,6 +970,7 @@ dev = [
 requires-dist = [
     { name = "dagster", specifier = ">=1.13.34" },
     { name = "dagster-dbt", specifier = ">=0.29.34" },
+    { name = "dagster-duckdb", specifier = ">=0.29.34" },
     { name = "dagster-webserver", specifier = ">=1.13.34" },
     { name = "dbt-core", specifier = ">=1.12,<2" },
     { name = "dbt-duckdb", specifier = ">=1.12" },
