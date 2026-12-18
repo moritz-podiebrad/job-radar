@@ -1,0 +1,13 @@
+name: job_radar
+profile: job_radar  # connection entry in profiles.yml
+
+models:
+  job_radar:
+    # Staging and intermediate stay views: cheap and always current.
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    # Marts are read often in M5 (BM25 index, embeddings): store the result.
+    marts:
+      +materialized: table

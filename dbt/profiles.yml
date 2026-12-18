@@ -1,0 +1,8 @@
+job_radar:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # Same database file as the ingestion, read from the environment.
+      path: "{{ env_var('DUCKDB_PATH') }}"
+      threads: 1
