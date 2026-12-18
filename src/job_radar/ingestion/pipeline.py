@@ -37,17 +37,19 @@ def ingest_ba_jobs(
     now: datetime,
     logger: logging.Logger,
 ) -> BaIngestionResult:
-    """Fetch new and changed BA job ads and store them in ``raw_ba_jobs``.
+    """Fetch new and changed BA job ads and record which ads the run found.
 
-    Ads whose details cannot be fetched are skipped and logged, so one broken
-    ad does not stop the run.
+    New and changed versions go to ``raw_ba_jobs``; every ad found, changed or
+    not, gets a row in ``raw_ba_sightings``. Ads whose details cannot be
+    fetched are skipped and logged, so one broken ad does not stop the run.
 
     Args:
         connection: Open DuckDB connection.
         client: Client from ``ba.create_client``.
         search: Personal search settings.
         params: Request settings for the BA API.
-        now: Current time, timezone-aware; stored as ``ingested_at``.
+        now: Current time, timezone-aware; stored as ``ingested_at`` and
+            ``seen_at``.
         logger: Receives one warning per skipped ad.
 
     Returns:
@@ -57,8 +59,9 @@ def ingest_ba_jobs(
         BaIngestionError: If every detail request failed.
     """
     bronze.create_raw_ba_jobs_table(connection)
+    bronze.create_raw_ba_sightings_table(connection)
     lookback_days = compute_lookback_days(
-        bronze.load_last_ingested_at(connection),
+        bronze.load_last_seen_at(connection),
         now,
         params.min_lookback_days,
         params.initial_lookback_days,
@@ -74,6 +77,10 @@ def ingest_ba_jobs(
     if new and not jobs:
         raise BaIngestionError(f"All {len(new)} detail requests failed")
     bronze.insert_raw_ba_jobs(connection, jobs, ingested_at=now)
+    # Written last: the watermark reads sightings, so only completed runs count.
+    bronze.insert_sightings(
+        connection, [summary.reference_number for summary, _ in found], seen_at=now
+    )
     return BaIngestionResult(
         lookback_days=lookback_days,
         jobs_found=len(found),

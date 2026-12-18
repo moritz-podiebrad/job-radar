@@ -15,7 +15,10 @@ from job_radar.resources import duckdb_resource
 def raw_ba_jobs(
     context: dg.AssetExecutionContext, duckdb: DuckDBResource
 ) -> dg.MaterializeResult:
-    """BA job ads with details, stored unchanged; one row per ad version."""
+    """BA job ads with details, stored unchanged; one row per ad version.
+
+    Also logs every ad a run found in ``raw_ba_sightings``.
+    """
     settings = Settings()
     params = load_params().ingestion.ba
     search = load_search_config()

@@ -12,8 +12,8 @@ MIN_DAYS = 7
 INITIAL_DAYS = 30
 
 
-def lookback(last_ingested_at: datetime | None) -> int:
-    return compute_lookback_days(last_ingested_at, NOW, MIN_DAYS, INITIAL_DAYS)
+def lookback(last_run_at: datetime | None) -> int:
+    return compute_lookback_days(last_run_at, NOW, MIN_DAYS, INITIAL_DAYS)
 
 
 def test_first_run_uses_initial_window() -> None:

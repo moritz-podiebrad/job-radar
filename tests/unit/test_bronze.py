@@ -11,15 +11,18 @@ import pytest
 from job_radar.ingestion.bronze import (
     RawBaJob,
     create_raw_ba_jobs_table,
+    create_raw_ba_sightings_table,
     insert_raw_ba_jobs,
+    insert_sightings,
     load_known_versions,
-    load_last_ingested_at,
+    load_last_seen_at,
 )
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
 REFERENCE_NUMBER = "10000-1000000001-S"
 CHANGED_AT = datetime(2026, 12, 15, 11, 20, 9, 944000)
 INGESTED_AT = datetime(2026, 12, 18, 6, 0, tzinfo=UTC)
+LATER_RUN = datetime(2026, 12, 19, 6, 0, tzinfo=UTC)
 
 
 def load_fixture(name: str) -> dict:
@@ -40,6 +43,7 @@ def connection() -> Iterator[duckdb.DuckDBPyConnection]:
     # In-memory database: fast, isolated, gone after the test.
     connection = duckdb.connect()
     create_raw_ba_jobs_table(connection)
+    create_raw_ba_sightings_table(connection)
     yield connection
     connection.close()
 
@@ -101,17 +105,28 @@ def test_insert_without_jobs_does_nothing(
     assert count_rows(connection) == 0
 
 
-def test_last_ingested_at_is_none_without_rows(
+def test_each_run_adds_a_sighting(connection: duckdb.DuckDBPyConnection) -> None:
+    insert_sightings(connection, [REFERENCE_NUMBER], INGESTED_AT)
+    insert_sightings(connection, [REFERENCE_NUMBER], LATER_RUN)
+
+    rows = connection.execute(
+        "SELECT source_id, seen_at FROM raw_ba_sightings ORDER BY seen_at"
+    ).fetchall()
+    assert rows == [(REFERENCE_NUMBER, INGESTED_AT), (REFERENCE_NUMBER, LATER_RUN)]
+
+
+def test_insert_without_sightings_does_nothing(
     connection: duckdb.DuckDBPyConnection,
 ) -> None:
-    assert load_last_ingested_at(connection) is None
+    insert_sightings(connection, [], INGESTED_AT)
+
+    assert load_last_seen_at(connection) is None
 
 
-def test_last_ingested_at_returns_latest_run(
+def test_last_seen_at_returns_latest_run(
     connection: duckdb.DuckDBPyConnection,
 ) -> None:
-    later_run = datetime(2026, 12, 19, 6, 0, tzinfo=UTC)
-    insert_raw_ba_jobs(connection, [make_job()], INGESTED_AT)
-    insert_raw_ba_jobs(connection, [make_job(datetime(2026, 12, 18))], later_run)
+    insert_sightings(connection, [REFERENCE_NUMBER], INGESTED_AT)
+    insert_sightings(connection, [REFERENCE_NUMBER], LATER_RUN)
 
-    assert load_last_ingested_at(connection) == later_run
+    assert load_last_seen_at(connection) == LATER_RUN

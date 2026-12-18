@@ -99,6 +99,12 @@ def stored_reference_numbers(connection: duckdb.DuckDBPyConnection) -> list[str]
     return [row[0] for row in rows]
 
 
+def sightings(connection: duckdb.DuckDBPyConnection) -> list[tuple[str, datetime]]:
+    return connection.execute(
+        "SELECT source_id, seen_at FROM raw_ba_sightings ORDER BY seen_at, source_id"
+    ).fetchall()
+
+
 def test_first_run_stores_each_found_job_once(
     connection: duckdb.DuckDBPyConnection,
 ) -> None:
@@ -125,6 +131,34 @@ def test_next_run_skips_known_versions(connection: duckdb.DuckDBPyConnection) ->
     assert stored_reference_numbers(connection) == ["A-1", "A-2"]
 
 
+def test_every_run_records_all_found_jobs(
+    connection: duckdb.DuckDBPyConnection,
+) -> None:
+    next_day = NOW + timedelta(days=1)
+    run(connection, FakeBaApi())
+    run(connection, FakeBaApi(), now=next_day)
+
+    # Unchanged jobs are seen again, although the second run stores no version.
+    assert sightings(connection) == [
+        ("A-1", NOW),
+        ("A-2", NOW),
+        ("A-1", next_day),
+        ("A-2", next_day),
+    ]
+
+
+def test_window_counts_from_last_run_without_new_jobs(
+    connection: duckdb.DuckDBPyConnection,
+) -> None:
+    run(connection, FakeBaApi())
+    run(connection, FakeBaApi(), now=NOW + timedelta(days=10))
+
+    result = run(connection, FakeBaApi(), now=NOW + timedelta(days=20))
+
+    # 10 days since the second run, plus one day; not 20 since the first run.
+    assert result.lookback_days == 11
+
+
 def test_failed_details_are_skipped_and_logged(
     connection: duckdb.DuckDBPyConnection, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -146,3 +180,5 @@ def test_run_fails_if_all_details_fail(connection: duckdb.DuckDBPyConnection) ->
         run(connection, api)
 
     assert stored_reference_numbers(connection) == []
+    # A failed run leaves no sightings, so the next window still covers it.
+    assert sightings(connection) == []

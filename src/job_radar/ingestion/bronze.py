@@ -39,6 +39,24 @@ def create_raw_ba_jobs_table(connection: duckdb.DuckDBPyConnection) -> None:
     )
 
 
+def create_raw_ba_sightings_table(connection: duckdb.DuckDBPyConnection) -> None:
+    """Create the Bronze table that logs which ads each run found.
+
+    Args:
+        connection: Open DuckDB connection.
+    """
+    connection.execute(
+        """
+        CREATE TABLE IF NOT EXISTS raw_ba_sightings (
+            source_id VARCHAR NOT NULL,
+            seen_at TIMESTAMPTZ NOT NULL,
+            -- One row per ad and run, also for ads that did not change.
+            PRIMARY KEY (source_id, seen_at)
+        )
+        """
+    )
+
+
 def load_known_versions(
     connection: duckdb.DuckDBPyConnection,
 ) -> set[tuple[str, datetime]]:
@@ -56,16 +74,16 @@ def load_known_versions(
     return set(rows)
 
 
-def load_last_ingested_at(connection: duckdb.DuckDBPyConnection) -> datetime | None:
-    """Return when the last run stored data.
+def load_last_seen_at(connection: duckdb.DuckDBPyConnection) -> datetime | None:
+    """Return when the last completed run saw ads.
 
     Args:
         connection: Open DuckDB connection.
 
     Returns:
-        The latest ``ingested_at``, or None if the table is empty.
+        The latest ``seen_at``, or None if no run has been recorded yet.
     """
-    return connection.execute("SELECT max(ingested_at) FROM raw_ba_jobs").fetchone()[0]
+    return connection.execute("SELECT max(seen_at) FROM raw_ba_sightings").fetchone()[0]
 
 
 def insert_raw_ba_jobs(
@@ -95,4 +113,25 @@ def insert_raw_ba_jobs(
             )
             for job in jobs
         ],
+    )
+
+
+def insert_sightings(
+    connection: duckdb.DuckDBPyConnection,
+    source_ids: list[str],
+    seen_at: datetime,
+) -> None:
+    """Record that a run found these ads.
+
+    Args:
+        connection: Open DuckDB connection.
+        source_ids: Reference numbers of all ads the run found.
+        seen_at: Time of the current run, shared by all its rows.
+    """
+    # Same guard as in insert_raw_ba_jobs: executemany rejects an empty list.
+    if not source_ids:
+        return
+    connection.executemany(
+        "INSERT OR IGNORE INTO raw_ba_sightings VALUES (?, ?)",
+        [(source_id, seen_at) for source_id in source_ids],
     )
