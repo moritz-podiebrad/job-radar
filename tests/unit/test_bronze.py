@@ -13,6 +13,7 @@ from job_radar.ingestion.bronze import (
     create_raw_ba_jobs_table,
     insert_raw_ba_jobs,
     load_known_versions,
+    load_last_ingested_at,
 )
 
 FIXTURES = Path(__file__).parent.parent / "fixtures"
@@ -98,3 +99,19 @@ def test_insert_without_jobs_does_nothing(
     insert_raw_ba_jobs(connection, [], INGESTED_AT)
 
     assert count_rows(connection) == 0
+
+
+def test_last_ingested_at_is_none_without_rows(
+    connection: duckdb.DuckDBPyConnection,
+) -> None:
+    assert load_last_ingested_at(connection) is None
+
+
+def test_last_ingested_at_returns_latest_run(
+    connection: duckdb.DuckDBPyConnection,
+) -> None:
+    later_run = datetime(2026, 12, 19, 6, 0, tzinfo=UTC)
+    insert_raw_ba_jobs(connection, [make_job()], INGESTED_AT)
+    insert_raw_ba_jobs(connection, [make_job(datetime(2026, 12, 18))], later_run)
+
+    assert load_last_ingested_at(connection) == later_run

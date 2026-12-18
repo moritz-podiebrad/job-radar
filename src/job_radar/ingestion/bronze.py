@@ -56,6 +56,18 @@ def load_known_versions(
     return set(rows)
 
 
+def load_last_ingested_at(connection: duckdb.DuckDBPyConnection) -> datetime | None:
+    """Return when the last run stored data.
+
+    Args:
+        connection: Open DuckDB connection.
+
+    Returns:
+        The latest ``ingested_at``, or None if the table is empty.
+    """
+    return connection.execute("SELECT max(ingested_at) FROM raw_ba_jobs").fetchone()[0]
+
+
 def insert_raw_ba_jobs(
     connection: duckdb.DuckDBPyConnection,
     jobs: list[RawBaJob],

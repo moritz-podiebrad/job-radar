@@ -53,6 +53,8 @@ class BaIngestionParams(BaseModel):
 
     page_size: int = Field(gt=0)
     request_delay_seconds: float = Field(ge=0)
+    min_lookback_days: int = Field(gt=0)
+    initial_lookback_days: int = Field(gt=0)
 
 
 class IngestionParams(BaseModel):

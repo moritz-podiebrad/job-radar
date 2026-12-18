@@ -19,3 +19,7 @@ ingestion:
     page_size: 100
     # Pause before every API request, to keep the load on the BA low.
     request_delay_seconds: 1.0
+    # Smallest search window in days; also the overlap that catches late-listed ads.
+    min_lookback_days: 7
+    # Search window of the very first run, when nothing is stored yet.
+    initial_lookback_days: 30
