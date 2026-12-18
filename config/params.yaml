@@ -12,3 +12,10 @@ retrieval:
 digest:
   # Number of matches per email.
   top_n: 10
+
+ingestion:
+  ba:
+    # Results per search request; 100 verified against the live API.
+    page_size: 100
+    # Pause before every API request, to keep the load on the BA low.
+    request_delay_seconds: 1.0
