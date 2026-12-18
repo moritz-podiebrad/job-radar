@@ -87,11 +87,12 @@ stg_ba_jobs    stg_adzuna_jobs        ← Silver (dbt)
 | Asset | Schicht | Technik | Inhalt |
 |---|---|---|---|
 | `raw_ba_jobs` | Bronze | Python | BA-Ergebnisse unverändert als JSON + `ingested_at` |
+| `raw_ba_sightings` | Bronze | Python | eine Zeile pro Anzeige und Lauf (`source_id`, `seen_at`); Grundlage für Lifecycle und Watermark |
 | `raw_adzuna_jobs` | Bronze | Python | Adzuna-Ergebnisse unverändert als JSON + `ingested_at` |
 | `stg_ba_jobs` / `stg_adzuna_jobs` | Silver | dbt | Typen, gemeinsames Schema, personenbezogene Felder entfernt |
 | `int_jobs_unified` | Silver | dbt | Union beider Quellen |
 | `int_jobs_dedup` | Silver | dbt | Duplikate über Quellen (normalisierter Titel + Firma + Ort) |
-| `int_job_lifecycle` | Silver | dbt | `first_seen`, `last_seen`, `is_active` |
+| `int_job_lifecycle` | Silver | dbt | `first_seen`, `last_seen`, `is_active` aus den Sichtungen |
 | `mart_job_corpus` | Gold | dbt | aktive Anzeigen + Retrieval-Text |
 | `job_embeddings` | Gold | Python | Embeddings nur für neue/geänderte Anzeigen |
 | `job_matches` | Gold | Python | Hybrid-Ranking gegen Profil |
@@ -99,7 +100,7 @@ stg_ba_jobs    stg_adzuna_jobs        ← Silver (dbt)
 
 ### 4.3 Inkrementelle Logik & Idempotenz
 
-- **Watermark:** Ingestion lädt alles seit dem letzten erfolgreichen Lauf (Datumsfilter der APIs) → keine Lücken, wenn der PC aus war
+- **Watermark:** Ingestion sucht ab dem letzten abgeschlossenen Lauf (`max(seen_at)`), mindestens aber `min_lookback_days` zurück → keine Lücken, wenn der PC aus war; aktive Anzeigen werden in jedem Lauf gesehen
 - **Schlüssel:** `source` + `source_id`; erneutes Laden erzeugt keine Duplikate
 - **Content-Hash:** Embeddings werden nur bei neuem oder geändertem Hash berechnet
 - **Digest-Log:** bereits gemeldete Treffer werden nicht erneut verschickt
@@ -232,7 +233,7 @@ no_go: [Zeitarbeit, Vertrieb]
 | # | Meilenstein | Ergebnis |
 |---|---|---|
 | M0 | Repo-Setup | uv, Struktur, ruff, pytest, pre-commit, CI, LICENSE, CLAUDE.md, README-Gerüst |
-| M1 | BA-Ingestion | `raw_ba_jobs` + Tests mit Fixtures |
+| M1 | BA-Ingestion | `raw_ba_jobs`, `raw_ba_sightings` + Tests mit Fixtures |
 | M2 | dbt Silver/Gold (BA) | Staging, Lifecycle, Corpus, dbt-Tests |
 | M3 | Adzuna + Dedup | `raw_adzuna_jobs`, Union, Dedup über Quellen |
 | M4 | Datenqualität | Asset-Checks, Freshness, Volumen-Check |

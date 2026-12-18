@@ -66,7 +66,7 @@ Copy-Item config/search.example.yaml config/search.yaml   # then set your keywor
 uv run dagster dev    # opens the Dagster UI at http://127.0.0.1:3000
 ```
 
-In the UI, open **Assets → raw_ba_jobs** and click **Materialize**. The first run loads the last 30 days; later runs fetch only new or changed ads.
+In the UI, open **Assets → raw_ba_jobs** and click **Materialize**. Every run searches the last 30 days and logs which ads are still online; details are fetched only for new or changed ads.
 
 ## Development
 

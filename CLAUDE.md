@@ -50,6 +50,7 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
 - DuckDB erlaubt nur einen schreibenden Prozess: Dagster-Runs seriell ausführen.
 - Personenbezogene Felder (Ansprechpartner, Kontakt-Mails, Telefonnummern) werden spätestens in `stg_*` verworfen.
 - Bronze: eine Zeile pro Anzeigen-Version, Schlüssel `(source_id, changed_at)`; Silver wählt die neueste Version je `source` + `source_id`.
+- Sichtungen: `raw_ba_sightings` hat eine Zeile pro Anzeige und Lauf (`source_id`, `seen_at`), auch für unveränderte Anzeigen. Sie bestimmen `last_seen`/`is_active` in Silver und das Watermark (`max(seen_at)`); jeder Lauf sucht mindestens `min_lookback_days` zurück.
 
 ## Daten & Secrets
 
