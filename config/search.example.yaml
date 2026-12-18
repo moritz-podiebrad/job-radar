@@ -5,5 +5,5 @@ sources: [ba, adzuna]
 keywords: [Data Engineer, Data Scientist]
 location: Beispielstadt
 radius_km: 50
-# Also include remote positions.
+# Also include remote positions. Not used yet: planned as an extra nationwide home-office search.
 remote: true
