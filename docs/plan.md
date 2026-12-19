@@ -7,7 +7,7 @@ Stand: 19.12.2026 · Status: Planung v1 abgeschlossen, Phase 2 offen
 ## 1. Ziel
 
 - Öffentliches Python-Portfolio-Projekt mit Fokus **Data Engineering** und **RAG-artigem Retrieval**
-- Täglich neue Stellen aus öffentlichen Quellen laden, aufbereiten, gegen ein persönliches Profil ranken und die Top-Treffer per E-Mail verschicken
+- Täglich neue Stellen aus öffentlichen Quellen laden, aufbereiten, gegen ein persönliches Profil ranken und die Top-Treffer je Bereich per E-Mail verschicken
 - Lernfokus: Moritz soll Architektur, Pipeline und Retrieval im Interview erklären können
 
 ---
@@ -29,8 +29,8 @@ Stand: 19.12.2026 · Status: Planung v1 abgeschlossen, Phase 2 offen
 | CI | GitHub Actions: Lint, Tests; `dbt build` auf Fixtures ab M4 | kostenlos bei öffentlichem Repo |
 | Quellen | Bundesagentur für Arbeit; Adzuna nur bei Bedarf | Adzuna nur, wenn nach 1–2 Wochen Nutzung relevante Stellen fehlen; liefert ohnehin nur gekürzte Beschreibungen |
 | Suchbegriffe | werden iterativ ausgearbeitet; bundesweite Suche ab M1b | gemessen 19.12.2026: ~2.000 BA-Treffer bundesweit bei 10 Keywords im 30-Tage-Fenster |
-| Profil | YAML | präzise, erlaubt harte Filter |
-| Digest | E-Mail | SMTP mit App-Passwort |
+| Profil | YAML; Bereiche als selbst definierte Keyword-Gruppen | präzise, erlaubt harte Filter; Ranking und Gruppierung werden vollständig über die Keywords gesteuert, Überschneidungen zwischen Bereichen sind gewollt (19.12.2026) |
+| Digest | täglich eine E-Mail mit den Top-N aktiven Anzeigen je Bereich | auch wenn sich Treffer über Tage wiederholen; neue Anzeigen werden markiert (19.12.2026). SMTP mit App-Passwort |
 | LLM-Begründungen | Phase 2 | v1 ohne API-Kosten |
 | Kosten v1 | 0 € | |
 
@@ -98,15 +98,15 @@ stg_ba_jobs    stg_adzuna_jobs        ← Silver (dbt)
 | `int_job_lifecycle` | Silver | dbt | `first_seen`, `last_seen`, `is_active` aus den Sichtungen |
 | `mart_job_corpus` | Gold | dbt | aktive Anzeigen + Retrieval-Text + `content_hash` |
 | `job_embeddings` | Gold | Python | Embeddings der aktiven Anzeigen (v1: jeder Lauf komplett, später nur neue/geänderte) |
-| `job_matches` | Gold | Python | Ranking gegen Profil: BM25 (M5a), dann hybrid mit Embeddings (M5b) |
-| `email_digest` | Output | Python | Top-N neue Treffer per Mail, Versand protokolliert |
+| `job_matches` | Gold | Python | Ranking je Bereich des Profils (Spalte `area`): BM25 (M5a), dann hybrid mit Embeddings (M5b) |
+| `email_digest` | Output | Python | täglich Top-N aktive Anzeigen je Bereich; neue Anzeigen markiert (`first_seen`) |
 
 ### 4.3 Inkrementelle Logik & Idempotenz
 
 - **Watermark:** Ingestion sucht ab dem letzten abgeschlossenen Lauf (`max(seen_at)`), mindestens aber `min_lookback_days` zurück → keine Lücken, wenn der PC aus war; aktive Anzeigen werden in jedem Lauf gesehen
 - **Schlüssel:** `source` + `source_id`; erneutes Laden erzeugt keine Duplikate
 - **Content-Hash:** wird in `mart_job_corpus` berechnet. v1 berechnet die Embeddings bei jedem Lauf komplett neu (bei ~2.000 Anzeigen voraussichtlich wenige Minuten); nur noch neue oder geänderte Hashes, sobald ein voller Lauf zu lange dauert
-- **Digest-Log:** bereits gemeldete Treffer werden nicht erneut verschickt
+- **Digest:** zeigt bewusst auch bereits gemeldete Treffer erneut (entschieden 19.12.2026), filtert also nicht nach früheren Mails. Ob der Versand trotzdem protokolliert wird, wird in M6 entschieden
 - **DuckDB-Einschränkung:** nur ein schreibender Prozess gleichzeitig → Dagster-Runs seriell ausführen (In-Process-Executor oder Concurrency-Limit)
 
 ### 4.4 Datenqualität
@@ -119,11 +119,13 @@ stg_ba_jobs    stg_adzuna_jobs        ← Silver (dbt)
 
 ### 4.5 Retrieval v1
 
-- **Query:** Profil-YAML wird zu Query-Text
+- **Query:** Jeder Bereich des Profils wird aus seinen Keywords zu einem eigenen Query-Text; das Ranking läuft je Bereich. Eine Anzeige darf in mehreren Bereichen auftauchen
+- **Bereiche vs. Suche:** Die Bereiche steuern nur Ranking und Gruppierung. Welche Anzeigen überhaupt geladen werden, bestimmen weiter die Suchbegriffe in `config/search.yaml`
 - **Keyword (M5a):** BM25 über DuckDB FTS, deutscher Stemmer
 - **Dense (M5b):** multilinguales sentence-transformers-Modell, Cosine-Similarity in DuckDB
 - **Fusion (M5b):** Reciprocal Rank Fusion aus beiden Rankings
-- **Filter:** `must_have`, `no_go` aus dem Profil. Hart nur bei klarem Widerspruch in strukturierten Feldern (z. B. `is_temp_agency = true`); fehlende Angaben schließen nicht aus. Wörter im Freitext und der Ort wirken weich auf den Score
+- **Filter:** `must_have`, `no_go` aus dem Profil, für alle Bereiche gleich. Hart nur bei klarem Widerspruch in strukturierten Feldern (z. B. `is_temp_agency = true`); fehlende Angaben schließen nicht aus. Wörter im Freitext und der Ort wirken weich auf den Score
+- **Grenze von BM25:** findet nur Wörter, die in Anzeigen stehen. Rollenbilder wie „Schnittstelle“ brauchen in M5a konkrete Begriffe (z. B. LIMS, GxP); ab M5b helfen Embeddings
 - **Hinweis:** Adzuna-Anzeigen haben nur Auszüge → schwächeres Dense-Signal
 
 ---
@@ -213,14 +215,19 @@ remote: true
 
 Ab M1b sind `location` und `radius_km` optional: Ohne sie sucht die BA bundesweit, `distance_km` bleibt dann leer. `remote` entfällt, weil die bundesweite Suche Remote-Stellen schon enthält.
 
-**Profil** (`profiles/<name>.yaml`):
+**Profil** (`profiles/<name>.yaml`, ab M5a):
 
 ```yaml
-skills: [Python, SQL, Excel, Statistik]
-interests: [Datenanalyse, Data Engineering]
+areas:
+  - name: Technisch
+    keywords: [Data Engineering, Python, SQL, ETL]
+  - name: Schnittstelle
+    keywords: [LIMS, Laborinformatik, GxP, Python]
 must_have: [Festanstellung]
 no_go: [Zeitarbeit, Vertrieb]
 ```
+
+Jeder Bereich ist eine selbst definierte Keyword-Gruppe; dasselbe Keyword darf in mehreren Bereichen stehen. `skills` und `interests` entfallen, weil die Bereiche das Ranking vollständig steuern (19.12.2026).
 
 ---
 
@@ -245,8 +252,8 @@ no_go: [Zeitarbeit, Vertrieb]
 | M1 | BA-Ingestion | `raw_ba_jobs`, `raw_ba_sightings` + Tests mit Fixtures |
 | M2 | dbt Silver/Gold (BA) | Staging, Sichtungen, Lifecycle, Corpus mit `content_hash`, schlanke dbt-Tests, Dagster-Anbindung |
 | M1b | Bundesweite BA-Suche | Ort optional (ohne `wo`/`umkreis`), `remote` entfällt; Warnung, wenn weniger Anzeigen ankommen als `maxErgebnisse`; optional Zwischenspeichern beim langen ersten Lauf; erster bundesweiter Lauf |
-| M5a | Ranking v1 | Profil laden, Query-Text, BM25 über DuckDB FTS, Filter nach Abschnitt 4.5 |
-| M6 | Digest + Schedule | HTML-Mail (Jinja2, SMTP) mit Link zur BA-Stellenseite, Digest-Log; Dagster-Job + Windows-Aufgabenplanung → **erste funktionierende Grundversion** |
+| M5a | Ranking v1 | Profil mit Bereichen laden (`profiles/example.yaml` anpassen), Query-Text je Bereich, BM25 über DuckDB FTS, Filter nach Abschnitt 4.5 |
+| M6 | Digest + Schedule | HTML-Mail (Jinja2, SMTP): Top-N je Bereich (Wert festlegen, z. B. 5), neue Anzeigen markiert, Link zur BA-Stellenseite; Dagster-Job + Windows-Aufgabenplanung → **erste funktionierende Grundversion** |
 | M5b | Ranking v2 | sentence-transformers (torch-Entscheidung), Embeddings (v1 jeder Lauf komplett), Reciprocal Rank Fusion |
 | M3 | Adzuna + Dedup (nur bei Bedarf) | `raw_adzuna_jobs`, Union, Dedup über Quellen; Lifecycle und Corpus auf `int_jobs_dedup` umhängen |
 | M4 | Datenqualität (schlank) | Volumen-Check, `dbt build` in der CI auf Fixtures (aus M2 verschoben); Freshness optional |
