@@ -148,9 +148,10 @@ def test_search_jobs_sends_query_and_returns_raw_jobs() -> None:
         return httpx.Response(200, json=load_fixture("ba_search.json"))
 
     with make_client(handler) as client:
-        jobs = ba.search_jobs(client, **SEARCH_ARGS, page_size=100)
+        result = ba.search_jobs(client, **SEARCH_ARGS, page_size=100)
 
-    assert jobs == load_fixture("ba_search.json")["ergebnisliste"]
+    assert result.jobs == load_fixture("ba_search.json")["ergebnisliste"]
+    assert result.total == load_fixture("ba_search.json")["maxErgebnisse"]
     assert len(requests) == 1
     assert dict(requests[0].url.params) == {
         "was": "Data Engineer",
@@ -190,9 +191,9 @@ def test_search_jobs_fetches_all_pages() -> None:
         return httpx.Response(200, json=pages[page])
 
     with make_client(handler) as client:
-        jobs = ba.search_jobs(client, **SEARCH_ARGS, page_size=2)
+        result = ba.search_jobs(client, **SEARCH_ARGS, page_size=2)
 
-    assert [job["referenznummer"] for job in jobs] == ["A-1", "A-2", "A-3"]
+    assert [job["referenznummer"] for job in result.jobs] == ["A-1", "A-2", "A-3"]
     assert requested_pages == ["1", "2"]
 
 
@@ -201,7 +202,7 @@ def test_search_jobs_without_hits_returns_empty_list() -> None:
         return httpx.Response(200, json=make_search_page(0, []))
 
     with make_client(handler) as client:
-        assert ba.search_jobs(client, **SEARCH_ARGS, page_size=100) == []
+        assert ba.search_jobs(client, **SEARCH_ARGS, page_size=100).jobs == []
 
 
 def test_search_jobs_stops_at_empty_page() -> None:
@@ -218,9 +219,11 @@ def test_search_jobs_stops_at_empty_page() -> None:
         return httpx.Response(200, json=pages[page])
 
     with make_client(handler) as client:
-        jobs = ba.search_jobs(client, **SEARCH_ARGS, page_size=2)
+        result = ba.search_jobs(client, **SEARCH_ARGS, page_size=2)
 
-    assert len(jobs) == 2
+    # Fewer ads than hits: the pipeline warns about such a search.
+    assert len(result.jobs) == 2
+    assert result.total == 500
     assert requested_pages == ["1", "2"]
 
 

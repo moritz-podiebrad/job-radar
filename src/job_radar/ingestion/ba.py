@@ -2,6 +2,7 @@
 
 import base64
 import time
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
@@ -29,6 +30,14 @@ RETRYABLE_STATUS_CODES = {httpx.codes.FORBIDDEN, httpx.codes.TOO_MANY_REQUESTS}
 
 class BaResponseError(Exception):
     """The BA API answered in an unexpected format."""
+
+
+@dataclass(frozen=True)
+class BaSearchResult:
+    """All job ads of one search, plus the hit count the API reported."""
+
+    jobs: list[dict[str, Any]]
+    total: int
 
 
 def create_client(api_key: str, request_delay_seconds: float) -> httpx.Client:
@@ -62,7 +71,7 @@ def search_jobs(
     radius_km: int | None,
     published_since_days: int,
     page_size: int,
-) -> list[dict[str, Any]]:
+) -> BaSearchResult:
     """Fetch all result pages of one BA job search.
 
     Args:
@@ -75,7 +84,8 @@ def search_jobs(
         page_size: Results per request.
 
     Returns:
-        All job ads found, each unchanged as returned by the API.
+        All job ads found, each unchanged as returned by the API, and the hit
+        count the API reported. Fewer ads than hits mean the list was cut off.
 
     Raises:
         BaResponseError: If the API reports hits but sends no job list, which
@@ -105,7 +115,7 @@ def search_jobs(
         jobs.extend(raw.get("ergebnisliste", []))
         # An empty page also ends the loop, in case the API caps the page depth.
         if not response.jobs or page * page_size >= response.total:
-            return jobs
+            return BaSearchResult(jobs=jobs, total=response.total)
         page += 1
 
 

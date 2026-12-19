@@ -64,7 +64,12 @@ def raw_ba(
         },
     )
     yield dg.MaterializeResult(
-        asset_key="raw_ba_sightings", metadata={"jobs_found": result.jobs_found}
+        asset_key="raw_ba_sightings",
+        metadata={
+            "jobs_found": result.jobs_found,
+            # Ads missing from these searches count as inactive until next run.
+            "incomplete_keywords": ", ".join(result.incomplete_keywords),
+        },
     )
 
 

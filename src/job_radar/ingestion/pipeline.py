@@ -27,6 +27,7 @@ class BaIngestionResult:
     jobs_found: int
     new_versions: int
     skipped_reference_numbers: list[str]
+    incomplete_keywords: list[str]
 
 
 def ingest_ba_jobs(
@@ -50,7 +51,7 @@ def ingest_ba_jobs(
         params: Request settings for the BA API.
         now: Current time, timezone-aware; stored as ``ingested_at`` and
             ``seen_at``.
-        logger: Receives one warning per skipped ad.
+        logger: Receives one warning per skipped ad and per incomplete search.
 
     Returns:
         Counts for this run, shown as metadata in Dagster.
@@ -66,7 +67,9 @@ def ingest_ba_jobs(
         params.min_lookback_days,
         params.initial_lookback_days,
     )
-    found = _search_all_keywords(client, search, lookback_days, params.page_size)
+    found, incomplete_keywords = _search_all_keywords(
+        client, search, lookback_days, params.page_size, logger
+    )
     known = bronze.load_known_versions(connection)
     new = [
         (summary, item)
@@ -86,16 +89,26 @@ def ingest_ba_jobs(
         jobs_found=len(found),
         new_versions=len(jobs),
         skipped_reference_numbers=skipped,
+        incomplete_keywords=incomplete_keywords,
     )
 
 
 def _search_all_keywords(
-    client: httpx.Client, search: SearchConfig, lookback_days: int, page_size: int
-) -> list[tuple[BaJobSummary, dict[str, Any]]]:
-    """Run one search per keyword; an ad found by several keywords counts once."""
+    client: httpx.Client,
+    search: SearchConfig,
+    lookback_days: int,
+    page_size: int,
+    logger: logging.Logger,
+) -> tuple[list[tuple[BaJobSummary, dict[str, Any]]], list[str]]:
+    """Run one search per keyword; an ad found by several keywords counts once.
+
+    Also returns the keywords whose search delivered fewer ads than the API
+    reported: the missing ads would otherwise count as inactive.
+    """
     found: dict[str, tuple[BaJobSummary, dict[str, Any]]] = {}
+    incomplete = []
     for keyword in search.keywords:
-        items = ba.search_jobs(
+        result = ba.search_jobs(
             client,
             keyword=keyword,
             location=search.location,
@@ -103,10 +116,18 @@ def _search_all_keywords(
             published_since_days=lookback_days,
             page_size=page_size,
         )
-        for item in items:
+        if len(result.jobs) < result.total:
+            logger.warning(
+                "Search for %r returned %d of %d ads",
+                keyword,
+                len(result.jobs),
+                result.total,
+            )
+            incomplete.append(keyword)
+        for item in result.jobs:
             summary = BaJobSummary.model_validate(item)
             found.setdefault(summary.reference_number, (summary, item))
-    return list(found.values())
+    return list(found.values()), incomplete
 
 
 def _fetch_details(

@@ -46,9 +46,13 @@ def load_fixture(name: str) -> dict:
 class FakeBaApi:
     """Answers search and details requests like the BA API, without network."""
 
-    def __init__(self, failing: frozenset[str] = frozenset()) -> None:
+    def __init__(
+        self, failing: frozenset[str] = frozenset(), hidden_hits: int = 0
+    ) -> None:
         self.failing = failing
         self.detail_requests: list[str] = []
+        # Hits the API reports but never sends, as if it cut the list short.
+        self.hidden_hits = hidden_hits
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith(ba.SEARCH_PATH):
@@ -64,7 +68,7 @@ class FakeBaApi:
         template = load_fixture("ba_search.json")["ergebnisliste"][0]
         numbers = HITS_PER_KEYWORD[keyword]
         return {
-            "maxErgebnisse": len(numbers),
+            "maxErgebnisse": len(numbers) + self.hidden_hits,
             "page": 1,
             "size": PARAMS.page_size,
             "ergebnisliste": [{**template, "referenznummer": n} for n in numbers],
@@ -114,6 +118,7 @@ def test_first_run_stores_each_found_job_once(
     assert result.lookback_days == PARAMS.initial_lookback_days
     assert result.jobs_found == 2
     assert result.new_versions == 2
+    assert result.incomplete_keywords == []
     assert sorted(api.detail_requests) == ["A-1", "A-2"]
     assert stored_reference_numbers(connection) == ["A-1", "A-2"]
 
@@ -170,6 +175,20 @@ def test_failed_details_are_skipped_and_logged(
     assert result.skipped_reference_numbers == ["A-2"]
     assert "Skipped A-2" in caplog.text
     assert stored_reference_numbers(connection) == ["A-1"]
+
+
+def test_incomplete_search_is_logged_and_reported(
+    connection: duckdb.DuckDBPyConnection, caplog: pytest.LogCaptureFixture
+) -> None:
+    api = FakeBaApi(hidden_hits=1)
+
+    with caplog.at_level(logging.WARNING):
+        result = run(connection, api)
+
+    assert result.incomplete_keywords == ["Data Engineer", "Data Scientist"]
+    assert "'Data Engineer' returned 2 of 3 ads" in caplog.text
+    # Only a warning: the run still stores and records what it found.
+    assert stored_reference_numbers(connection) == ["A-1", "A-2"]
 
 
 def test_run_fails_if_all_details_fail(connection: duckdb.DuckDBPyConnection) -> None:
