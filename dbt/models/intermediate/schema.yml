@@ -1,0 +1,17 @@
+models:
+  - name: int_job_lifecycle
+    description: >
+      One row per BA job ad: its latest version plus when the ingestion first
+      and last found it. Base for mart_job_corpus.
+    columns:
+      - name: source_id
+        data_tests:
+          - unique
+      - name: first_seen
+        description: First run that found the ad; not the publication date (first_published_on).
+      - name: last_seen
+        description: Latest run that found the ad.
+      - name: is_active
+        description: >
+          Found by the latest completed run. False means the ad is offline or
+          older than the search window (min_lookback_days).
