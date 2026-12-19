@@ -58,8 +58,8 @@ def create_client(api_key: str, request_delay_seconds: float) -> httpx.Client:
 def search_jobs(
     client: httpx.Client,
     keyword: str,
-    location: str,
-    radius_km: int,
+    location: str | None,
+    radius_km: int | None,
     published_since_days: int,
     page_size: int,
 ) -> list[dict[str, Any]]:
@@ -68,8 +68,9 @@ def search_jobs(
     Args:
         client: Client from ``create_client``.
         keyword: Search term, e.g. a job title.
-        location: Place the search radius is measured from.
-        radius_km: Search radius around ``location``.
+        location: Place the search radius is measured from; None searches all
+            of Germany.
+        radius_km: Search radius around ``location``; None without a location.
         published_since_days: Only ads published within this many days.
         page_size: Results per request.
 
@@ -84,12 +85,14 @@ def search_jobs(
     """
     query = {
         "was": keyword,
-        "wo": location,
-        "umkreis": radius_km,
         "angebotsart": OFFER_TYPE_EMPLOYMENT,
         "veroeffentlichtseit": published_since_days,
         "size": page_size,
     }
+    # Without "wo" and "umkreis" the BA searches all of Germany.
+    if location is not None:
+        query["wo"] = location
+        query["umkreis"] = radius_km
     jobs: list[dict[str, Any]] = []
     page = 1
     while True:

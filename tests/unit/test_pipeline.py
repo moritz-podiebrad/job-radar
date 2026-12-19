@@ -34,7 +34,6 @@ SEARCH = SearchConfig(
     keywords=["Data Engineer", "Data Scientist"],
     location="Beispielstadt",
     radius_km=50,
-    remote=False,
 )
 # "A-1" is found by both keywords: it must be fetched and stored only once.
 HITS_PER_KEYWORD = {"Data Engineer": ["A-1", "A-2"], "Data Scientist": ["A-1"]}

@@ -1,10 +1,10 @@
 """Application settings loaded from environment variables and .env."""
 
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Relative to the working directory: run job-radar from the project root.
@@ -40,10 +40,16 @@ class SearchConfig(BaseModel):
 
     sources: list[Literal["ba", "adzuna"]] = Field(min_length=1)
     keywords: list[str] = Field(min_length=1)
-    location: str = Field(min_length=1)
-    radius_km: int = Field(gt=0)
-    # Not used yet: planned as an extra nationwide home-office search.
-    remote: bool
+    # Leave out both to search all of Germany.
+    location: str | None = Field(default=None, min_length=1)
+    radius_km: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def _check_location_and_radius_together(self) -> Self:
+        # A radius needs a centre, and a place alone has no defined radius.
+        if (self.location is None) != (self.radius_km is None):
+            raise ValueError("set location and radius_km together, or neither")
+        return self
 
 
 class BaIngestionParams(BaseModel):

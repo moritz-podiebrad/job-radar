@@ -1,9 +1,10 @@
 # Template for config/search.yaml: copy it and adjust. Your copy stays local.
 
 sources: [ba, adzuna]
-# Search terms as they appear in job ads; extended iteratively.
+# Search terms as they appear in job ads; extended iteratively. Keep them broad:
+# the BA combines the words of one term with AND.
 keywords: [Data Engineer, Data Scientist]
-location: Beispielstadt
-radius_km: 50
-# Also include remote positions. Not used yet: planned as an extra nationwide home-office search.
-remote: true
+# Optional: search only around a place. Without both lines the BA searches all
+# of Germany.
+# location: Beispielstadt
+# radius_km: 50

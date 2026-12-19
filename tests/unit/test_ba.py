@@ -126,6 +126,9 @@ SEARCH_ARGS = {
 }
 
 
+NATIONWIDE_ARGS = {**SEARCH_ARGS, "location": None, "radius_km": None}
+
+
 def make_search_page(total: int, reference_numbers: list[str]) -> dict:
     """Search response holding one copy of the fixture job per reference number."""
     template = load_fixture("ba_search.json")["ergebnisliste"][0]
@@ -158,6 +161,20 @@ def test_search_jobs_sends_query_and_returns_raw_jobs() -> None:
         "size": "100",
         "page": "1",
     }
+
+
+def test_search_jobs_without_location_searches_nationwide() -> None:
+    requests = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=load_fixture("ba_search.json"))
+
+    with make_client(handler) as client:
+        ba.search_jobs(client, **NATIONWIDE_ARGS, page_size=100)
+
+    assert "wo" not in requests[0].url.params
+    assert "umkreis" not in requests[0].url.params
 
 
 def test_search_jobs_fetches_all_pages() -> None:

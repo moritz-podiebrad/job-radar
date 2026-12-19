@@ -55,7 +55,7 @@ def test_search_example_is_valid() -> None:
     search = load_search_config(CONFIG_DIR / "search.example.yaml")
 
     assert search.sources == ["ba", "adzuna"]
-    assert search.radius_km == 50
+    assert search.location is None
 
 
 def test_params_file_is_valid() -> None:
@@ -69,7 +69,7 @@ def test_search_config_rejects_unknown_key(tmp_path: Path) -> None:
     path = tmp_path / "search.yaml"
     path.write_text(
         "sources: [ba]\nkeywords: [Data Engineer]\nlocation: Beispielstadt\n"
-        "radius: 50\nremote: false\n",
+        "radius: 50\n",
         encoding="utf-8",
     )
 
@@ -81,7 +81,18 @@ def test_search_config_rejects_unknown_source(tmp_path: Path) -> None:
     path = tmp_path / "search.yaml"
     path.write_text(
         "sources: [stepstone]\nkeywords: [Data Engineer]\nlocation: Beispielstadt\n"
-        "radius_km: 50\nremote: false\n",
+        "radius_km: 50\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValidationError):
+        load_search_config(path)
+
+
+def test_search_config_requires_location_and_radius_together(tmp_path: Path) -> None:
+    path = tmp_path / "search.yaml"
+    path.write_text(
+        "sources: [ba]\nkeywords: [Data Engineer]\nlocation: Beispielstadt\n",
         encoding="utf-8",
     )
 

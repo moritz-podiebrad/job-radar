@@ -36,7 +36,7 @@ models:
       - name: city
         description: Location of the search hit, the one distance_km refers to.
       - name: distance_km
-        description: Distance in km from the search location.
+        description: Distance in km from the search location; NULL for nationwide searches.
       - name: cities
         description: All locations of the ad.
       - name: remote_possible
