@@ -194,8 +194,10 @@ SMTP_PORT=
 SMTP_USER=
 SMTP_PASSWORD=
 DIGEST_TO=
-DUCKDB_PATH=data/job_radar.duckdb
+DUCKDB_PATH=C:/path/to/job-radar/data/job_radar.duckdb
 ```
+
+`DUCKDB_PATH` ist absolut (seit M2, 19.12.2026): Dagster startet dbt im Ordner `dbt/`, ein relativer Pfad zeigte dann auf `dbt/data/…`.
 
 `.gitignore` u. a.: `.env`, `data/`, `config/search.yaml`, `profiles/*.yaml` außer `example.yaml`
 

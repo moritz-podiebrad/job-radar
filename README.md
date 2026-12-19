@@ -6,7 +6,7 @@
 
 A local data pipeline that collects new job ads every day, ranks them against a personal profile and emails the best matches.
 
-> **Status:** work in progress. Milestones M0 (repository setup) and M1 (BA ingestion) are done; the pipeline is being built step by step. See the [roadmap](#roadmap).
+> **Status:** work in progress. Milestones M0 (repository setup), M1 (BA ingestion) and M2 (dbt models) are done; the pipeline is being built step by step. See the [roadmap](#roadmap).
 
 ## How it works
 
@@ -58,7 +58,7 @@ Copy-Item .env.example .env   # then fill in your own values
 Copy-Item config/search.example.yaml config/search.yaml   # then set your keywords and location
 ```
 
-`.env` holds API keys and SMTP credentials and is never committed.
+`.env` holds API keys and SMTP credentials and is never committed. Set `DUCKDB_PATH` to an absolute path: Dagster starts dbt inside `dbt/`, where a relative path would point elsewhere.
 
 ## Running the pipeline
 
@@ -66,7 +66,7 @@ Copy-Item config/search.example.yaml config/search.yaml   # then set your keywor
 uv run dagster dev    # opens the Dagster UI at http://127.0.0.1:3000
 ```
 
-In the UI, open **Assets → raw_ba_jobs** and click **Materialize**. Every run searches the last 30 days and logs which ads are still online; details are fetched only for new or changed ads.
+In the UI, open **Assets** and click **Materialize all**. The ingestion runs first: it searches the last 30 days, logs which ads are still online and fetches details only for new or changed ads. Then dbt builds the Silver and Gold models; dbt tests show up as asset checks.
 
 ## Development
 
@@ -76,6 +76,8 @@ In the UI, open **Assets → raw_ba_jobs** and click **Materialize**. Every run 
 | Lint | `uv run ruff check .` |
 | Format | `uv run ruff format .` |
 | Run all pre-commit hooks | `uv run pre-commit run --all-files` |
+| Build dbt models without Dagster | `uv run --env-file .env dbt build --project-dir dbt --profiles-dir dbt` |
+| Refresh the dbt manifest (after dbt changes, before `pytest`) | `uv run --env-file .env dbt parse --project-dir dbt --profiles-dir dbt` |
 
 ## Project structure
 
@@ -96,7 +98,7 @@ Milestones are listed in build order. A first end-to-end version with nationwide
 |---|---|---|
 | M0 | Repository setup: uv, ruff, pytest, pre-commit, CI | ✅ done |
 | M1 | Ingestion from the Bundesagentur für Arbeit API | ✅ done |
-| M2 | dbt models: staging, lifecycle, corpus | 🚧 in progress |
+| M2 | dbt models: staging, lifecycle, corpus | ✅ done |
 | M1b | Nationwide BA search, completeness warning | planned |
 | M5a | Ranking v1: BM25 and profile filters | planned |
 | M6 | Email digest and daily schedule | planned |

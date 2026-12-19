@@ -27,6 +27,7 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
   - Ausführen: `uv run <befehl>`
   - Umgebung herstellen: `uv sync`
 - `uv.lock` wird committet.
+- Pfade: Befehle aus dem Projekt-Root starten. `DUCKDB_PATH` in `.env` ist absolut, weil Dagster dbt im Ordner `dbt/` startet; ein relativer Pfad zeigte dann auf `dbt/data/…`.
 
 ## Stack
 
@@ -87,10 +88,11 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
 | Lint / Format | `uv run ruff check .` / `uv run ruff format .` |
 | Dagster-UI + Daemon (ab M1) | `uv run dagster dev` |
 | dbt (ab M2; dbt liest `.env` nicht selbst) | `uv run --env-file .env dbt build --project-dir dbt --profiles-dir dbt` |
+| dbt-Manifest neu erzeugen (nach dbt-Änderungen vor `pytest`; `dagster dev` macht das selbst) | `uv run --env-file .env dbt parse --project-dir dbt --profiles-dir dbt` |
 
 ## Stand
 
-- Abgeschlossen: **M0 – Repo-Setup** (17.12.2026), **M1 – BA-Ingestion** (18.12.2026)
-- Aktueller Meilenstein: **M2 – dbt Silver/Gold (BA)** (siehe `docs/plan.md`, Abschnitt 9).
-- Reihenfolge danach: **M1b → M5a → M6** → M5b → M3 (nur bei Bedarf) → M4 → M7 (Stand 19.12.2026: erst eine durchgehende Grundversion mit bundesweiten BA-Daten und erster Mail, dann semantisches Ranking).
+- Abgeschlossen: **M0 – Repo-Setup** (17.12.2026), **M1 – BA-Ingestion** (18.12.2026), **M2 – dbt Silver/Gold (BA)** (19.12.2026)
+- Aktueller Meilenstein: **M1b – Bundesweite BA-Suche** (siehe `docs/plan.md`, Abschnitt 9).
+- Reihenfolge danach: **M5a → M6** → M5b → M3 (nur bei Bedarf) → M4 → M7 (Stand 19.12.2026: erst eine durchgehende Grundversion mit bundesweiten BA-Daten und erster Mail, dann semantisches Ranking).
 - Nach Abschluss eines Meilensteins diesen Abschnitt und die Roadmap in `README.md` aktualisieren.
