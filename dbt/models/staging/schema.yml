@@ -1,0 +1,57 @@
+models:
+  - name: stg_ba_jobs
+    description: >
+      One row per BA job ad: its latest version, with the JSON unpacked into
+      typed columns. NULL means the ad says nothing about a field.
+    columns:
+      - name: source
+        description: Data source, always 'ba' here.
+      - name: source_id
+        description: BA reference number (referenznummer).
+        data_tests:
+          - unique
+          - not_null
+      - name: changed_at
+        description: Change time of the latest version (aenderungsdatum).
+        data_tests:
+          - not_null
+      - name: ingested_at
+        description: Time of the run that stored the latest version.
+      - name: title
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: company
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: description
+        description: Full ad text; contact data is kept on purpose (see CLAUDE.md).
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: city
+        description: Location of the search hit, the one distance_km refers to.
+      - name: distance_km
+        description: Distance in km from the search location.
+      - name: cities
+        description: All locations of the ad.
+      - name: remote_possible
+        description: Remote work possible (homeofficemoeglich).
+      - name: contract_type
+        description: UNBEFRISTET or BEFRISTET (vertragsdauer).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["UNBEFRISTET", "BEFRISTET"]
+              config:
+                severity: warn
+      - name: is_temp_agency
+        description: Temporary agency work (Arbeitnehmerüberlassung).
+      - name: salary_min
+        description: Lower end of the salary range; equals salary_max for a fixed salary.
+      - name: salary_period
+        description: JAHRESGEHALT or STUNDENLOHN (verguetungsangabe).
