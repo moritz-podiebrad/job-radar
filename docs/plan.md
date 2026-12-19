@@ -255,7 +255,7 @@ Jeder Bereich ist eine selbst definierte Keyword-Gruppe; dasselbe Keyword darf i
 | M2 | dbt Silver/Gold (BA) | Staging, Sichtungen, Lifecycle, Corpus mit `content_hash`, schlanke dbt-Tests, Dagster-Anbindung |
 | M1b | Bundesweite BA-Suche | Ort optional (ohne `wo`/`umkreis`), `remote` entfällt; Warnung, wenn weniger Anzeigen ankommen als `maxErgebnisse`; optional Zwischenspeichern beim langen ersten Lauf; erster bundesweiter Lauf |
 | M5a | Ranking v1 | Profil mit Bereichen laden (`profiles/example.yaml` anpassen), Query-Text je Bereich, BM25 über DuckDB FTS, Filter nach Abschnitt 4.5 |
-| M6 | Digest + Schedule | HTML-Mail (Jinja2, SMTP): Top-N je Bereich (Wert festlegen, z. B. 5), neue Anzeigen markiert, Link zur BA-Stellenseite; Dagster-Job + Windows-Aufgabenplanung → **erste funktionierende Grundversion** |
+| M6 | Digest + Schedule | HTML-Mail (Jinja2, SMTP): Top-N je Bereich (Wert festlegen, z. B. 5), neue Anzeigen markiert, Link zur BA-Stellenseite; optional Abschnitt „Top-N im Umkreis von [Ort]“ (Koordinaten `breite`/`laenge` aus Bronze in `stg_ba_jobs`, Bezugsort als Koordinaten in YAML, Entfernung per Haversine, bei mehreren Standorten der nächste; nötig, weil `distance_km` bei bundesweiter Suche leer bleibt); Dagster-Job + Windows-Aufgabenplanung → **erste funktionierende Grundversion** |
 | M5b | Ranking v2 | sentence-transformers (torch-Entscheidung), Embeddings (v1 jeder Lauf komplett), Reciprocal Rank Fusion |
 | M3 | Adzuna + Dedup (nur bei Bedarf) | `raw_adzuna_jobs`, Union, Dedup über Quellen; Lifecycle und Corpus auf `int_jobs_dedup` umhängen |
 | M4 | Datenqualität (schlank) | Volumen-Check, `dbt build` in der CI auf Fixtures (aus M2 verschoben); Freshness optional |
