@@ -55,3 +55,10 @@ models:
         description: Lower end of the salary range; equals salary_max for a fixed salary.
       - name: salary_period
         description: JAHRESGEHALT or STUNDENLOHN (verguetungsangabe).
+  - name: stg_ba_sightings
+    description: >
+      One row per BA job ad and ingestion run that found it, changed or not.
+      Basis for first_seen, last_seen and is_active in int_job_lifecycle.
+    columns:
+      - name: seen_at
+        description: Time of the ingestion run that found the ad.
