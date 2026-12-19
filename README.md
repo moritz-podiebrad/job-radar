@@ -90,15 +90,19 @@ docs/            project plan and decision records
 
 ## Roadmap
 
+Milestones are listed in build order. A first end-to-end version with nationwide BA data (M1b, M5a, M6) comes first, then semantic ranking (M5b). A second source (M3) is added only if BA coverage proves insufficient.
+
 | Milestone | Scope | Status |
 |---|---|---|
 | M0 | Repository setup: uv, ruff, pytest, pre-commit, CI | ✅ done |
 | M1 | Ingestion from the Bundesagentur für Arbeit API | ✅ done |
-| M2 | dbt models: staging, lifecycle, corpus | planned |
-| M3 | Adzuna as second source, cross-source deduplication | planned |
-| M4 | Data quality: asset checks, freshness, volume checks | planned |
-| M5 | Hybrid retrieval: BM25, embeddings, fusion, filters | planned |
+| M2 | dbt models: staging, lifecycle, corpus | 🚧 in progress |
+| M1b | Nationwide BA search, completeness warning | planned |
+| M5a | Ranking v1: BM25 and profile filters | planned |
 | M6 | Email digest and daily schedule | planned |
+| M5b | Ranking v2: embeddings and Reciprocal Rank Fusion | planned |
+| M3 | Adzuna as second source, cross-source deduplication (if needed) | planned |
+| M4 | Data quality: volume checks, dbt build in CI | planned |
 | M7 | Documentation and v1 release | planned |
 
 ## Data and privacy

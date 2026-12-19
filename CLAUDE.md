@@ -45,10 +45,10 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
 
 - Schichten: `raw_*` (Bronze, Python) → `stg_*` / `int_*` (Silver, dbt) → `mart_*` (Gold, dbt) → Embeddings/Matches (Python).
 - Bronze speichert API-Antworten unverändert plus `ingested_at`.
-- Idempotenz: Schlüssel `source` + `source_id`. Embeddings nur bei geändertem `content_hash` neu berechnen.
+- Idempotenz: Schlüssel `source` + `source_id`. `content_hash` wird in `mart_job_corpus` berechnet; Embeddings werden zunächst bei jedem Lauf komplett neu berechnet und erst inkrementell (nur bei geändertem Hash), sobald ein voller Lauf zu lange dauert.
 - Ingestion lädt inkrementell ab dem letzten erfolgreichen Lauf.
 - DuckDB erlaubt nur einen schreibenden Prozess: Dagster-Runs seriell ausführen.
-- Personenbezogene Felder (Ansprechpartner, Kontakt-Mails, Telefonnummern) werden spätestens in `stg_*` verworfen.
+- Personenbezogene Felder (Ansprechpartner, Kontakt-Mails, Telefonnummern) werden spätestens in `stg_*` verworfen. Kontaktdaten im Beschreibungstext bleiben bewusst erhalten: Sie werden zum Bewerben gebraucht und verlassen den Rechner nicht. Maskieren, sobald Daten das Gerät verlassen (z. B. LLM-API in Phase 2, gehostete Demo).
 - Bronze: eine Zeile pro Anzeigen-Version, Schlüssel `(source_id, changed_at)`; Silver wählt die neueste Version je `source` + `source_id`.
 - Sichtungen: `raw_ba_sightings` hat eine Zeile pro Anzeige und Lauf (`source_id`, `seen_at`), auch für unveränderte Anzeigen. Sie bestimmen `last_seen`/`is_active` in Silver und das Watermark (`max(seen_at)`); jeder Lauf sucht mindestens `min_lookback_days` zurück.
 
@@ -86,10 +86,11 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
 | Tests | `uv run pytest` |
 | Lint / Format | `uv run ruff check .` / `uv run ruff format .` |
 | Dagster-UI + Daemon (ab M1) | `uv run dagster dev` |
-| dbt (ab M2) | `uv run dbt build --project-dir dbt --profiles-dir dbt` |
+| dbt (ab M2; dbt liest `.env` nicht selbst) | `uv run --env-file .env dbt build --project-dir dbt --profiles-dir dbt` |
 
 ## Stand
 
 - Abgeschlossen: **M0 – Repo-Setup** (17.12.2026), **M1 – BA-Ingestion** (18.12.2026)
 - Aktueller Meilenstein: **M2 – dbt Silver/Gold (BA)** (siehe `docs/plan.md`, Abschnitt 9).
+- Reihenfolge danach: **M1b → M5a → M6** → M5b → M3 (nur bei Bedarf) → M4 → M7 (Stand 19.12.2026: erst eine durchgehende Grundversion mit bundesweiten BA-Daten und erster Mail, dann semantisches Ranking).
 - Nach Abschluss eines Meilensteins diesen Abschnitt und die Roadmap in `README.md` aktualisieren.

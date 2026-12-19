@@ -1,6 +1,6 @@
 # job-radar – Projektplan v1
 
-Stand: 16.12.2026 · Status: Planung v1 abgeschlossen, Phase 2 offen
+Stand: 19.12.2026 · Status: Planung v1 abgeschlossen, Phase 2 offen
 
 ---
 
@@ -24,10 +24,11 @@ Stand: 16.12.2026 · Status: Planung v1 abgeschlossen, Phase 2 offen
 | Orchestrierung | Dagster statt Airflow | bewusst gewählt; Konzepte (DAG, Retries, Backfills) übertragbar |
 | Datenhaltung | lokal, DuckDB-Datei, nie im Repo | Datenschutz, Datenbankrecht |
 | Laufort | Windows-Desktop | Befehle für PowerShell |
-| Scheduling | Dagster-Daemon via `dagster dev`, manuell an/aus | optional Autostart über Windows-Aufgabenplanung |
-| CI | GitHub Actions: Lint, Tests, `dbt build` auf Fixtures | kostenlos bei öffentlichem Repo |
-| Quellen | Bundesagentur für Arbeit + Adzuna | Adzuna liefert nur gekürzte Beschreibungen → Zweitquelle |
-| Suchbegriffe | Template, werden iterativ ausgearbeitet | |
+| Priorität | Nutzen für die eigene Bewerbung vor Portfolio-Wirkung | Schritte, die nur fürs Portfolio zählen, werden verschoben oder gestrichen (19.12.2026) |
+| Scheduling | Windows-Aufgabenplanung startet täglich einen Dagster-Lauf | holt verpasste Läufe nach, wenn der PC aus war; kein dauerhaft offenes Terminal (geändert 19.12.2026) |
+| CI | GitHub Actions: Lint, Tests; `dbt build` auf Fixtures ab M4 | kostenlos bei öffentlichem Repo |
+| Quellen | Bundesagentur für Arbeit; Adzuna nur bei Bedarf | Adzuna nur, wenn nach 1–2 Wochen Nutzung relevante Stellen fehlen; liefert ohnehin nur gekürzte Beschreibungen |
+| Suchbegriffe | werden iterativ ausgearbeitet; bundesweite Suche ab M1b | gemessen 19.12.2026: ~2.000 BA-Treffer bundesweit bei 10 Keywords im 30-Tage-Fenster |
 | Profil | YAML | präzise, erlaubt harte Filter |
 | Digest | E-Mail | SMTP mit App-Passwort |
 | LLM-Begründungen | Phase 2 | v1 ohne API-Kosten |
@@ -82,6 +83,8 @@ stg_ba_jobs    stg_adzuna_jobs        ← Silver (dbt)
         email_digest                  ← Output
 ```
 
+`int_jobs_unified` und `int_jobs_dedup` entstehen erst mit Adzuna (M3, nur bei Bedarf). Bis dahin baut `int_job_lifecycle` direkt auf `stg_ba_jobs` auf.
+
 ### 4.2 Assets
 
 | Asset | Schicht | Technik | Inhalt |
@@ -93,16 +96,16 @@ stg_ba_jobs    stg_adzuna_jobs        ← Silver (dbt)
 | `int_jobs_unified` | Silver | dbt | Union beider Quellen |
 | `int_jobs_dedup` | Silver | dbt | Duplikate über Quellen (normalisierter Titel + Firma + Ort) |
 | `int_job_lifecycle` | Silver | dbt | `first_seen`, `last_seen`, `is_active` aus den Sichtungen |
-| `mart_job_corpus` | Gold | dbt | aktive Anzeigen + Retrieval-Text |
-| `job_embeddings` | Gold | Python | Embeddings nur für neue/geänderte Anzeigen |
-| `job_matches` | Gold | Python | Hybrid-Ranking gegen Profil |
+| `mart_job_corpus` | Gold | dbt | aktive Anzeigen + Retrieval-Text + `content_hash` |
+| `job_embeddings` | Gold | Python | Embeddings der aktiven Anzeigen (v1: jeder Lauf komplett, später nur neue/geänderte) |
+| `job_matches` | Gold | Python | Ranking gegen Profil: BM25 (M5a), dann hybrid mit Embeddings (M5b) |
 | `email_digest` | Output | Python | Top-N neue Treffer per Mail, Versand protokolliert |
 
 ### 4.3 Inkrementelle Logik & Idempotenz
 
 - **Watermark:** Ingestion sucht ab dem letzten abgeschlossenen Lauf (`max(seen_at)`), mindestens aber `min_lookback_days` zurück → keine Lücken, wenn der PC aus war; aktive Anzeigen werden in jedem Lauf gesehen
 - **Schlüssel:** `source` + `source_id`; erneutes Laden erzeugt keine Duplikate
-- **Content-Hash:** Embeddings werden nur bei neuem oder geändertem Hash berechnet
+- **Content-Hash:** wird in `mart_job_corpus` berechnet. v1 berechnet die Embeddings bei jedem Lauf komplett neu (bei ~2.000 Anzeigen voraussichtlich wenige Minuten); nur noch neue oder geänderte Hashes, sobald ein voller Lauf zu lange dauert
 - **Digest-Log:** bereits gemeldete Treffer werden nicht erneut verschickt
 - **DuckDB-Einschränkung:** nur ein schreibender Prozess gleichzeitig → Dagster-Runs seriell ausführen (In-Process-Executor oder Concurrency-Limit)
 
@@ -112,14 +115,15 @@ stg_ba_jobs    stg_adzuna_jobs        ← Silver (dbt)
 - dbt-Tests: `unique` / `not_null` auf Schlüsseln, `accepted_values`, Source-Freshness
 - dbt-Tests erscheinen in Dagster als Asset-Checks
 - Volumen-Check: Warnung bei 0 neuen Anzeigen
+- Vollständigkeit (M1b): Warnung, wenn eine Suche weniger Anzeigen liefert, als die BA meldet (`maxErgebnisse`); fehlende Anzeigen würden sonst fälschlich als inaktiv gelten
 
 ### 4.5 Retrieval v1
 
 - **Query:** Profil-YAML wird zu Query-Text
-- **Keyword:** BM25 über DuckDB FTS, deutscher Stemmer
-- **Dense:** multilinguales sentence-transformers-Modell, Cosine-Similarity in DuckDB
-- **Fusion:** Reciprocal Rank Fusion aus beiden Rankings
-- **Filter:** `must_have`, `no_go` aus dem Profil
+- **Keyword (M5a):** BM25 über DuckDB FTS, deutscher Stemmer
+- **Dense (M5b):** multilinguales sentence-transformers-Modell, Cosine-Similarity in DuckDB
+- **Fusion (M5b):** Reciprocal Rank Fusion aus beiden Rankings
+- **Filter:** `must_have`, `no_go` aus dem Profil. Hart nur bei klarem Widerspruch in strukturierten Feldern (z. B. `is_temp_agency = true`); fehlende Angaben schließen nicht aus. Wörter im Freitext und der Ort wirken weich auf den Score
 - **Hinweis:** Adzuna-Anzeigen haben nur Auszüge → schwächeres Dense-Signal
 
 ---
@@ -207,6 +211,8 @@ radius_km: 50
 remote: true
 ```
 
+Ab M1b sind `location` und `radius_km` optional: Ohne sie sucht die BA bundesweit, `distance_km` bleibt dann leer. `remote` entfällt, weil die bundesweite Suche Remote-Stellen schon enthält.
+
 **Profil** (`profiles/<name>.yaml`):
 
 ```yaml
@@ -223,6 +229,7 @@ no_go: [Zeitarbeit, Vertrieb]
 - Nur öffentliche APIs, moderate Request-Rate, keine technischen Sperren umgehen
 - Keine gescrapten Daten im Repo
 - Personenbezogene Felder (Ansprechpartner, Kontakt-Mails) werden im Silver-Layer verworfen
+- Kontaktdaten im Beschreibungstext bleiben bewusst erhalten (entschieden am 19.12.2026): Sie sind der Nutzen beim Bewerben, die Daten bleiben lokal, der Digest geht nur an den Nutzer selbst. Maskieren, sobald Daten das Gerät verlassen (LLM-API in Phase 2, gehostete Demo, Weitergabe der DB)
 - Adzuna: Call-Limits pro Key einhalten; Attribution nur bei Veröffentlichung von Daten nötig
 - Keine Rechtsberatung
 
@@ -230,15 +237,19 @@ no_go: [Zeitarbeit, Vertrieb]
 
 ## 9. Meilensteine
 
+**Reihenfolge** (zuletzt geändert am 19.12.2026): M0 → M1 → M2 → **M1b → M5a → M6** → M5b → M3 (nur bei Bedarf) → M4 → M7. Zuerst entsteht eine durchgehende Grundversion mit bundesweiten BA-Daten (Ranking und Mail), danach das semantische Ranking. Adzuna kommt nur, wenn nach 1–2 Wochen Nutzung relevante Stellen fehlen. Die Nummern bleiben, damit bestehende Verweise stimmen.
+
 | # | Meilenstein | Ergebnis |
 |---|---|---|
 | M0 | Repo-Setup | uv, Struktur, ruff, pytest, pre-commit, CI, LICENSE, CLAUDE.md, README-Gerüst |
 | M1 | BA-Ingestion | `raw_ba_jobs`, `raw_ba_sightings` + Tests mit Fixtures |
-| M2 | dbt Silver/Gold (BA) | Staging, Lifecycle, Corpus, dbt-Tests |
-| M3 | Adzuna + Dedup | `raw_adzuna_jobs`, Union, Dedup über Quellen |
-| M4 | Datenqualität | Asset-Checks, Freshness, Volumen-Check |
-| M5 | Retrieval | BM25, Embeddings, Fusion, Filter |
-| M6 | Digest + Schedule | E-Mail-Versand, Digest-Log, täglicher Schedule |
+| M2 | dbt Silver/Gold (BA) | Staging, Sichtungen, Lifecycle, Corpus mit `content_hash`, schlanke dbt-Tests, Dagster-Anbindung |
+| M1b | Bundesweite BA-Suche | Ort optional (ohne `wo`/`umkreis`), `remote` entfällt; Warnung, wenn weniger Anzeigen ankommen als `maxErgebnisse`; optional Zwischenspeichern beim langen ersten Lauf; erster bundesweiter Lauf |
+| M5a | Ranking v1 | Profil laden, Query-Text, BM25 über DuckDB FTS, Filter nach Abschnitt 4.5 |
+| M6 | Digest + Schedule | HTML-Mail (Jinja2, SMTP) mit Link zur BA-Stellenseite, Digest-Log; Dagster-Job + Windows-Aufgabenplanung → **erste funktionierende Grundversion** |
+| M5b | Ranking v2 | sentence-transformers (torch-Entscheidung), Embeddings (v1 jeder Lauf komplett), Reciprocal Rank Fusion |
+| M3 | Adzuna + Dedup (nur bei Bedarf) | `raw_adzuna_jobs`, Union, Dedup über Quellen; Lifecycle und Corpus auf `int_jobs_dedup` umhängen |
+| M4 | Datenqualität (schlank) | Volumen-Check, `dbt build` in der CI auf Fixtures (aus M2 verschoben); Freshness optional |
 | M7 | Doku & Release v1 | README mit Architekturdiagramm, Entscheidungsprotokolle |
 
 **Arbeitsweise:** kleine Schritte, jeder Meilenstein wird erklärt, Moritz reviewt die Diffs.
