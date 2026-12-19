@@ -1,0 +1,13 @@
+models:
+  - name: mart_job_corpus
+    description: >
+      Active BA job ads with everything ranking (M5a/M5b) and the digest (M6)
+      need. Rebuilt as a table on every run.
+    columns:
+      - name: source_id
+        data_tests:
+          - unique
+      - name: retrieval_text
+        description: Title, occupation, company and description joined by line breaks; input for BM25 and embeddings.
+      - name: content_hash
+        description: MD5 of retrieval_text; changes exactly when the searched text changes.
