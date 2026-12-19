@@ -1,0 +1,30 @@
+sources:
+  - name: ba
+    description: >
+      Bundesagentur für Arbeit job search API, stored unchanged by the
+      Python ingestion.
+    schema: main
+    tables:
+      - name: raw_ba_jobs
+        description: One row per ad version, with the search hit and the details response.
+        columns:
+          - name: source_id
+            description: BA reference number (referenznummer).
+          - name: changed_at
+            description: Change time reported by the BA (aenderungsdatum); a new value means a new version.
+          - name: ingested_at
+            description: Time of the run that stored this version.
+          - name: search_payload
+            description: Search hit as JSON, unchanged.
+          - name: details_payload
+            description: Details response as JSON, unchanged.
+
+      - name: raw_ba_sightings
+        description: >
+          One row per ad and run, also for unchanged ads; drives first_seen,
+          last_seen and is_active.
+        columns:
+          - name: source_id
+            description: BA reference number.
+          - name: seen_at
+            description: Time of the run that found the ad.
