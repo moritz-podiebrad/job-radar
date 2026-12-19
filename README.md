@@ -6,7 +6,7 @@
 
 A local data pipeline that collects new job ads every day, ranks them against a personal profile and emails the best matches.
 
-> **Status:** work in progress. Milestones M0 (repository setup), M1 (BA ingestion) and M2 (dbt models) are done; the pipeline is being built step by step. See the [roadmap](#roadmap).
+> **Status:** work in progress. Milestones M0 (repository setup), M1 (BA ingestion), M2 (dbt models) and M1b (nationwide search) are done; the pipeline is being built step by step. See the [roadmap](#roadmap).
 
 ## How it works
 
@@ -55,7 +55,7 @@ cd job-radar
 uv sync                       # create .venv with Python 3.12 and all dependencies
 uv run pre-commit install     # enable the Git hooks (once per clone)
 Copy-Item .env.example .env   # then fill in your own values
-Copy-Item config/search.example.yaml config/search.yaml   # then set your keywords and location
+Copy-Item config/search.example.yaml config/search.yaml   # then set your keywords; a location is optional
 ```
 
 `.env` holds API keys and SMTP credentials and is never committed. Set `DUCKDB_PATH` to an absolute path: Dagster starts dbt inside `dbt/`, where a relative path would point elsewhere.
@@ -66,7 +66,7 @@ Copy-Item config/search.example.yaml config/search.yaml   # then set your keywor
 uv run dagster dev    # opens the Dagster UI at http://127.0.0.1:3000
 ```
 
-In the UI, open **Assets** and click **Materialize all**. The ingestion runs first: it searches the last 30 days, logs which ads are still online and fetches details only for new or changed ads. Then dbt builds the Silver and Gold models; dbt tests show up as asset checks.
+In the UI, open **Assets** and click **Materialize all**. The ingestion runs first: it searches the last 30 days, nationwide unless `config/search.yaml` sets a location, logs which ads are still online and fetches details only for new or changed ads. Then dbt builds the Silver and Gold models; dbt tests show up as asset checks. The first nationwide run takes about half an hour, because every ad needs one details request; later runs take a few minutes.
 
 ## Development
 
@@ -99,7 +99,7 @@ Milestones are listed in build order. A first end-to-end version with nationwide
 | M0 | Repository setup: uv, ruff, pytest, pre-commit, CI | ✅ done |
 | M1 | Ingestion from the Bundesagentur für Arbeit API | ✅ done |
 | M2 | dbt models: staging, lifecycle, corpus | ✅ done |
-| M1b | Nationwide BA search, completeness warning | planned |
+| M1b | Nationwide BA search, completeness warning | ✅ done |
 | M5a | Ranking v1: BM25 and profile filters | planned |
 | M6 | Email digest and daily schedule | planned |
 | M5b | Ranking v2: embeddings and Reciprocal Rank Fusion | planned |

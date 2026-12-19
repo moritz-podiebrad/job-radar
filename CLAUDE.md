@@ -92,7 +92,7 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
 
 ## Stand
 
-- Abgeschlossen: **M0 – Repo-Setup** (17.12.2026), **M1 – BA-Ingestion** (18.12.2026), **M2 – dbt Silver/Gold (BA)** (19.12.2026)
-- Aktueller Meilenstein: **M1b – Bundesweite BA-Suche** (siehe `docs/plan.md`, Abschnitt 9).
-- Reihenfolge danach: **M5a → M6** → M5b → M3 (nur bei Bedarf) → M4 → M7 (Stand 19.12.2026: erst eine durchgehende Grundversion mit bundesweiten BA-Daten und erster Mail, dann semantisches Ranking).
+- Abgeschlossen: **M0 – Repo-Setup** (17.12.2026), **M1 – BA-Ingestion** (18.12.2026), **M2 – dbt Silver/Gold (BA)** (19.12.2026), **M1b – Bundesweite BA-Suche** (20.12.2026)
+- Aktueller Meilenstein: **M5a – Ranking v1** (siehe `docs/plan.md`, Abschnitt 9).
+- Reihenfolge danach: **M6** → M5b → M3 (nur bei Bedarf) → M4 → M7 (Stand 19.12.2026: erst eine durchgehende Grundversion mit bundesweiten BA-Daten und erster Mail, dann semantisches Ranking).
 - Nach Abschluss eines Meilensteins diesen Abschnitt und die Roadmap in `README.md` aktualisieren.
