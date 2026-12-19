@@ -32,5 +32,12 @@ jobs:
       - name: Check formatting
         run: uv run ruff format --check .
 
+      - name: Build dbt manifest
+        # Importing the Dagster definitions reads dbt's manifest. Parsing opens no
+        # database, but profiles.yml needs the variable.
+        run: uv run dbt parse --project-dir dbt --profiles-dir dbt
+        env:
+          DUCKDB_PATH: ci.duckdb
+
       - name: Run tests
         run: uv run pytest

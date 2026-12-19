@@ -7,6 +7,10 @@ sources:
     tables:
       - name: raw_ba_jobs
         description: One row per ad version, with the search hit and the details response.
+        config:
+          meta:
+            dagster:
+              asset_key: ["raw_ba_jobs"]
         columns:
           - name: source_id
             description: BA reference number (referenznummer).
@@ -23,6 +27,10 @@ sources:
         description: >
           One row per ad and run, also for unchanged ads; drives first_seen,
           last_seen and is_active.
+        config:
+          meta:
+            dagster:
+              asset_key: ["raw_ba_sightings"]
         columns:
           - name: source_id
             description: BA reference number.

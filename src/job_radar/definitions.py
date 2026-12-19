@@ -1,23 +1,41 @@
 """Dagster entry point: assets, schedules and resources."""
 
+from collections.abc import Iterator
 from datetime import UTC, datetime
+from typing import Any
 
 import dagster as dg
+from dagster_dbt import DbtCliResource, dbt_assets
 from dagster_duckdb import DuckDBResource
 
 from job_radar.config import Settings, load_params, load_search_config
 from job_radar.ingestion import ba
 from job_radar.ingestion.pipeline import ingest_ba_jobs
-from job_radar.resources import duckdb_resource
+from job_radar.resources import dbt_project, dbt_resource, duckdb_resource
 
 
-@dg.asset(group_name="bronze", kinds={"python", "duckdb"})
-def raw_ba_jobs(
+@dg.multi_asset(
+    specs=[
+        dg.AssetSpec(
+            "raw_ba_jobs",
+            description="BA job ads, stored unchanged; one row per ad version.",
+            group_name="bronze",
+            kinds={"python", "duckdb"},
+        ),
+        dg.AssetSpec(
+            "raw_ba_sightings",
+            description="One row per ad and run that found it; drives is_active.",
+            group_name="bronze",
+            kinds={"python", "duckdb"},
+        ),
+    ]
+)
+def raw_ba(
     context: dg.AssetExecutionContext, duckdb: DuckDBResource
-) -> dg.MaterializeResult:
-    """BA job ads with details, stored unchanged; one row per ad version.
+) -> Iterator[dg.MaterializeResult]:
+    """Fetch new and changed BA job ads and log which ads the run found.
 
-    Also logs every ad a run found in ``raw_ba_sightings``.
+    One run writes both tables, so they form one multi-asset.
     """
     settings = Settings()
     params = load_params().ingestion.ba
@@ -36,20 +54,29 @@ def raw_ba_jobs(
             now=datetime.now(UTC),
             logger=context.log,
         )
-    return dg.MaterializeResult(
+    yield dg.MaterializeResult(
+        asset_key="raw_ba_jobs",
         metadata={
             "lookback_days": result.lookback_days,
-            "jobs_found": result.jobs_found,
             "new_versions": result.new_versions,
             "skipped": len(result.skipped_reference_numbers),
             "skipped_reference_numbers": ", ".join(result.skipped_reference_numbers),
-        }
+        },
+    )
+    yield dg.MaterializeResult(
+        asset_key="raw_ba_sightings", metadata={"jobs_found": result.jobs_found}
     )
 
 
+@dbt_assets(manifest=dbt_project.manifest_path, project=dbt_project)
+def dbt_models(context: dg.AssetExecutionContext, dbt: DbtCliResource) -> Iterator[Any]:
+    """Silver and Gold models built by dbt; dbt tests run as asset checks."""
+    yield from dbt.cli(["build"], context=context).stream()
+
+
 defs = dg.Definitions(
-    assets=[raw_ba_jobs],
-    resources={"duckdb": duckdb_resource},
-    # DuckDB allows one writing process: run all steps of a run in one process.
+    assets=[raw_ba, dbt_models],
+    resources={"duckdb": duckdb_resource, "dbt": dbt_resource},
+    # DuckDB allows one writing process: run the steps of a run one after another.
     executor=dg.in_process_executor,
 )
