@@ -29,6 +29,7 @@ select
     search_payload ->> '$.stellenlokationen[0].adresse.ort' as city,
     search_payload ->> '$.stellenlokationen[0].adresse.plz' as postal_code,
     search_payload ->> '$.stellenlokationen[0].adresse.region' as region,
+    search_payload ->> '$.stellenlokationen[0].adresse.land' as country,
     (search_payload ->> '$.entfernung')::integer as distance_km,
     details_payload ->> '$.stellenlokationen[*].adresse.ort' as cities,
 
