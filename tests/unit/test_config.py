@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from job_radar.config import Settings, load_params, load_search_config
+from job_radar.config import Settings, load_params, load_profile, load_search_config
 
 
 @pytest.fixture(autouse=True)
@@ -98,3 +98,33 @@ def test_search_config_requires_location_and_radius_together(tmp_path: Path) -> 
 
     with pytest.raises(ValidationError):
         load_search_config(path)
+
+
+PROFILES_DIR = Path(__file__).parents[2] / "profiles"
+
+
+def test_profile_example_is_valid() -> None:
+    profile = load_profile(PROFILES_DIR / "example.yaml")
+
+    assert [area.name for area in profile.areas] == ["Technisch", "Schnittstelle"]
+    assert profile.filters.exclude_temp_agency
+
+
+def test_profile_without_filters_keeps_every_ad(tmp_path: Path) -> None:
+    path = tmp_path / "profile.yaml"
+    path.write_text(
+        "areas:\n  - name: Technisch\n    keywords: [Python]\n", encoding="utf-8"
+    )
+
+    profile = load_profile(path)
+
+    assert not profile.filters.exclude_temp_agency
+    assert profile.filters.countries == []
+
+
+def test_profile_rejects_area_without_keywords(tmp_path: Path) -> None:
+    path = tmp_path / "profile.yaml"
+    path.write_text("areas:\n  - name: Technisch\n    keywords: []\n", encoding="utf-8")
+
+    with pytest.raises(ValidationError):
+        load_profile(path)

@@ -10,6 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # Relative to the working directory: run job-radar from the project root.
 SEARCH_CONFIG_PATH = Path("config/search.yaml")
 PARAMS_PATH = Path("config/params.yaml")
+PROFILE_PATH = Path("profiles/profile.yaml")
 
 
 class Settings(BaseSettings):
@@ -80,6 +81,35 @@ class Params(BaseModel):
     ingestion: IngestionParams
 
 
+class Area(BaseModel):
+    """A named group of keywords; the digest lists the best ads per area."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1)
+    keywords: list[str] = Field(min_length=1)
+
+
+class ProfileFilters(BaseModel):
+    """Hard filters on structured fields; a missing value never excludes an ad."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    exclude_temp_agency: bool = False
+    # Country names as the BA spells them, e.g. DEUTSCHLAND; empty keeps all.
+    countries: list[str] = Field(default_factory=list)
+
+
+class Profile(BaseModel):
+    """Personal search profile from ``profiles/profile.yaml``."""
+
+    # Hand-written file: reject unknown keys so typos do not go unnoticed.
+    model_config = ConfigDict(extra="forbid")
+
+    areas: list[Area] = Field(min_length=1)
+    filters: ProfileFilters = Field(default_factory=ProfileFilters)
+
+
 def load_search_config(path: Path = SEARCH_CONFIG_PATH) -> SearchConfig:
     """Load and validate the personal search settings.
 
@@ -110,6 +140,23 @@ def load_params(path: Path = PARAMS_PATH) -> Params:
         pydantic.ValidationError: If a value is invalid.
     """
     return Params.model_validate(_read_yaml(path))
+
+
+def load_profile(path: Path = PROFILE_PATH) -> Profile:
+    """Load and validate the personal search profile.
+
+    Args:
+        path: YAML file to read.
+
+    Returns:
+        The validated profile.
+
+    Raises:
+        FileNotFoundError: If the file is missing; copy
+            ``profiles/example.yaml`` to create it.
+        pydantic.ValidationError: If a value is invalid or a key is unknown.
+    """
+    return Profile.model_validate(_read_yaml(path))
 
 
 def _read_yaml(path: Path) -> dict[str, Any]:

@@ -1,7 +1,16 @@
-# Fictional example profile: copy to profiles/<name>.yaml and adjust. Your copy stays local.
+# Fictional example profile: copy to profiles/profile.yaml and adjust. Your copy
+# stays local.
 
-skills: [Python, SQL, Excel, Statistik]
-interests: [Datenanalyse, Data Engineering]
-# Hard filters: an ad must mention every must_have term and none of the no_go terms.
-must_have: [Festanstellung]
-no_go: [Zeitarbeit, Vertrieb]
+# Each area is a group of keywords; the digest lists the best ads per area. The
+# same keyword may appear in several areas.
+areas:
+  - name: Technisch
+    keywords: [Data Engineering, Python, SQL, ETL]
+  - name: Schnittstelle
+    keywords: [LIMS, Laborinformatik, GxP, Python]
+
+# Hard filters on structured fields. A missing value never excludes an ad.
+filters:
+  exclude_temp_agency: true
+  # Countries as the BA spells them; leave out to keep all.
+  countries: [DEUTSCHLAND, OESTERREICH, SCHWEIZ]
