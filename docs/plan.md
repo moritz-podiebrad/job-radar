@@ -29,7 +29,7 @@ Stand: 20.12.2026 · Status: Planung v1 abgeschlossen, Phase 2 offen
 | CI | GitHub Actions: Lint, Tests; `dbt build` auf Fixtures ab M4 | kostenlos bei öffentlichem Repo |
 | Quellen | Bundesagentur für Arbeit; Adzuna nur bei Bedarf | Adzuna nur, wenn nach 1–2 Wochen Nutzung relevante Stellen fehlen; liefert ohnehin nur gekürzte Beschreibungen |
 | Suchbegriffe | werden iterativ ausgearbeitet; bundesweite Suche seit M1b | erster bundesweiter Lauf 19./20.12.2026: 1.796 Anzeigen bei 9 Keywords im 30-Tage-Fenster, ~32 min; tägliche Läufe holen nur neue oder geänderte Details |
-| Profil | YAML; Bereiche als selbst definierte Keyword-Gruppen | präzise, erlaubt harte Filter; Ranking und Gruppierung werden vollständig über die Keywords gesteuert, Überschneidungen zwischen Bereichen sind gewollt (19.12.2026) |
+| Profil | YAML (`profiles/profile.yaml`); Bereiche als selbst definierte Keyword-Gruppen, dazu Filterschalter | Ranking und Gruppierung werden vollständig über die Keywords gesteuert, Überschneidungen zwischen Bereichen sind gewollt (19.12.2026). Harte Filter als ausdrückliche Schalter statt Wortlisten; DACH-Anzeigen bleiben (20.12.2026) |
 | Digest | täglich eine E-Mail mit den Top-N aktiven Anzeigen je Bereich | auch wenn sich Treffer über Tage wiederholen; neue Anzeigen werden markiert (19.12.2026). SMTP mit App-Passwort |
 | LLM-Begründungen | Phase 2 | v1 ohne API-Kosten |
 | Kosten v1 | 0 € | |
@@ -98,7 +98,7 @@ stg_ba_jobs    stg_adzuna_jobs        ← Silver (dbt)
 | `int_job_lifecycle` | Silver | dbt | `first_seen`, `last_seen`, `is_active` aus den Sichtungen |
 | `mart_job_corpus` | Gold | dbt | aktive Anzeigen + Retrieval-Text + `content_hash` |
 | `job_embeddings` | Gold | Python | Embeddings der aktiven Anzeigen (v1: jeder Lauf komplett, später nur neue/geänderte) |
-| `job_matches` | Gold | Python | Ranking je Bereich des Profils (Spalte `area`): BM25 (M5a), dann hybrid mit Embeddings (M5b) |
+| `job_matches` | Gold | Python | Ranking je Bereich des Profils: BM25 (M5a), dann hybrid mit Embeddings (M5b). Eine Zeile je Bereich und Treffer (`area`, `source`, `source_id`, `score`, `rank`); die ganze Rangliste, damit M6 Dubletten überspringen kann. Wird bei jedem Lauf komplett neu berechnet |
 | `email_digest` | Output | Python | täglich Top-N aktive Anzeigen je Bereich; neue Anzeigen markiert (`first_seen`) |
 
 ### 4.3 Inkrementelle Logik & Idempotenz
@@ -124,7 +124,9 @@ stg_ba_jobs    stg_adzuna_jobs        ← Silver (dbt)
 - **Keyword (M5a):** BM25 über DuckDB FTS, deutscher Stemmer
 - **Dense (M5b):** multilinguales sentence-transformers-Modell, Cosine-Similarity in DuckDB
 - **Fusion (M5b):** Reciprocal Rank Fusion aus beiden Rankings
-- **Filter:** `must_have`, `no_go` aus dem Profil, für alle Bereiche gleich. Hart nur bei klarem Widerspruch in strukturierten Feldern (z. B. `is_temp_agency = true`); fehlende Angaben schließen nicht aus. Wörter im Freitext und der Ort wirken weich auf den Score
+- **Filter (seit M5a, 20.12.2026):** ausdrückliche Schalter im Profil, für alle Bereiche gleich: `exclude_temp_agency` und `countries`. Hart nur auf strukturierten Feldern; fehlende Angaben schließen nicht aus. Wortlisten (`must_have`, `no_go`) entfallen in v1; nachrüsten als weiche Abwertung, falls Ergebnisse es zeigen
+- **Index:** DuckDB FTS über `retrieval_text` mit deutschem Stemmer, ohne Stoppwörter; Umlaute und ß zählen als Buchstaben. Der Index wird vor jedem Ranking neu gebaut, weil dbt den Corpus ersetzt. Zusammengesetzte Wörter werden nicht zerlegt (Labor findet Laborsoftware nicht)
+- **Seniorität:** kein Filter und kein Faktor; die Mail zeigt einen Hinweis „Senior“/„Junior“ (M6, entschieden 20.12.2026)
 - **Grenze von BM25:** findet nur Wörter, die in Anzeigen stehen. Rollenbilder wie „Schnittstelle“ brauchen in M5a konkrete Begriffe (z. B. LIMS, GxP); ab M5b helfen Embeddings
 - **Hinweis:** Adzuna-Anzeigen haben nur Auszüge → schwächeres Dense-Signal
 
@@ -217,19 +219,21 @@ keywords: [Data Engineer, Data Scientist]
 
 Seit M1b sind `location` und `radius_km` optional, aber nur gemeinsam: Ohne sie sucht die BA bundesweit, `distance_km` bleibt dann leer. `remote` entfällt, weil die bundesweite Suche Remote-Stellen schon enthält. „Bundesweit“ umfasst bei der BA auch Anzeigen aus Österreich und der Schweiz (erster Lauf: 71 bzw. 15 von 1.796).
 
-**Profil** (`profiles/<name>.yaml`, ab M5a):
+**Profil** (`profiles/profile.yaml`, Vorlage `profiles/example.yaml`, seit M5a):
 
 ```yaml
+# yaml-language-server: $schema=profile.schema.json
 areas:
   - name: Technisch
     keywords: [Data Engineering, Python, SQL, ETL]
   - name: Schnittstelle
     keywords: [LIMS, Laborinformatik, GxP, Python]
-must_have: [Festanstellung]
-no_go: [Zeitarbeit, Vertrieb]
+filters:
+  exclude_temp_agency: true
+  countries: [DEUTSCHLAND, OESTERREICH, SCHWEIZ]
 ```
 
-Jeder Bereich ist eine selbst definierte Keyword-Gruppe; dasselbe Keyword darf in mehreren Bereichen stehen. `skills` und `interests` entfallen, weil die Bereiche das Ranking vollständig steuern (19.12.2026).
+Jeder Bereich ist eine selbst definierte Keyword-Gruppe; dasselbe Keyword darf in mehreren Bereichen stehen. `skills` und `interests` entfallen, weil die Bereiche das Ranking vollständig steuern (19.12.2026). VS Code prüft Profile gegen `profiles/profile.schema.json`, das aus dem pydantic-Modell erzeugt wird; ein Test hält beide gleich.
 
 ---
 
@@ -255,9 +259,9 @@ Jeder Bereich ist eine selbst definierte Keyword-Gruppe; dasselbe Keyword darf i
 | M2 | dbt Silver/Gold (BA) | Staging, Sichtungen, Lifecycle, Corpus mit `content_hash`, schlanke dbt-Tests, Dagster-Anbindung |
 | M1b | Bundesweite BA-Suche | Ort optional (ohne `wo`/`umkreis`), `remote` entfällt; Warnung, wenn weniger Anzeigen ankommen als `maxErgebnisse`; erster bundesweiter Lauf. Zwischenspeichern beim langen ersten Lauf verworfen (20.12.2026): Das Risiko betrifft nur den ersten Lauf und große Keyword-Erweiterungen; bei Abbruch neu starten |
 | M5a | Ranking v1 | Profil mit Bereichen laden (`profiles/example.yaml` anpassen), Query-Text je Bereich, BM25 über DuckDB FTS, Filter nach Abschnitt 4.5; entscheiden, ob Anzeigen aus Österreich und der Schweiz bleiben oder über das Feld `land` herausgefiltert werden |
-| M6 | Digest + Schedule | HTML-Mail (Jinja2, SMTP): Top-N je Bereich (Wert festlegen, z. B. 5), neue Anzeigen markiert, Link zur BA-Stellenseite; Anzeigen mit gleichem `content_hash` nur einmal zeigen (erster Lauf: 1.704 Texte bei 1.790 Anzeigen, meist dieselbe Stelle für mehrere Standorte); optional Abschnitt „Top-N im Umkreis von [Ort]“ (Koordinaten `breite`/`laenge` aus Bronze in `stg_ba_jobs`, Bezugsort als Koordinaten in YAML, Entfernung per Haversine, bei mehreren Standorten der nächste; nötig, weil `distance_km` bei bundesweiter Suche leer bleibt); Dagster-Job + Windows-Aufgabenplanung → **erste funktionierende Grundversion** |
+| M6 | Digest + Schedule | HTML-Mail (Jinja2, SMTP): Top-N je Bereich (Wert festlegen, z. B. 5), neue Anzeigen markiert, Link zur BA-Stellenseite; Anzeigen mit gleichem `content_hash` nur einmal zeigen (erster Lauf: 1.704 Texte bei 1.790 Anzeigen, meist dieselbe Stelle für mehrere Standorte); optional Abschnitt „Top-N im Umkreis von [Ort]“ (Koordinaten `breite`/`laenge` aus Bronze in `stg_ba_jobs`, Bezugsort als Koordinaten in YAML, Entfernung per Haversine, bei mehreren Standorten der nächste; nötig, weil `distance_km` bei bundesweiter Suche leer bleibt); Hinweis „Senior“/„Junior“ neben dem Titel; Dagster-Job + Windows-Aufgabenplanung → **erste funktionierende Grundversion** |
 | M5b | Ranking v2 | sentence-transformers (torch-Entscheidung), Embeddings (v1 jeder Lauf komplett), Reciprocal Rank Fusion |
-| M3 | Adzuna + Dedup (nur bei Bedarf) | `raw_adzuna_jobs`, Union, Dedup über Quellen; Lifecycle und Corpus auf `int_jobs_dedup` umhängen |
+| M3 | Adzuna + Dedup (nur bei Bedarf) | `raw_adzuna_jobs`, Union, Dedup über Quellen; Lifecycle und Corpus auf `int_jobs_dedup` umhängen. Befund vom 20.12.2026: Großchemie veröffentlicht kaum bei der BA (BASF 91 Anzeigen in 30 Tagen, davon 6 mit „Data“; Evonik, Wacker 0) – prüfen, ob Adzuna diese Lücke schließt |
 | M4 | Datenqualität (schlank) | Volumen-Check, `dbt build` in der CI auf Fixtures (aus M2 verschoben); Freshness optional |
 | M7 | Doku & Release v1 | README mit Architekturdiagramm, Entscheidungsprotokolle |
 
