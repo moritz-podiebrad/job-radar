@@ -8,10 +8,11 @@ import dagster as dg
 from dagster_dbt import DbtCliResource, dbt_assets
 from dagster_duckdb import DuckDBResource
 
-from job_radar.config import Settings, load_params, load_search_config
+from job_radar.config import Settings, load_params, load_profile, load_search_config
 from job_radar.ingestion import ba
 from job_radar.ingestion.pipeline import ingest_ba_jobs
 from job_radar.resources import dbt_project, dbt_resource, duckdb_resource
+from job_radar.retrieval import bm25
 
 
 @dg.multi_asset(
@@ -79,8 +80,17 @@ def dbt_models(context: dg.AssetExecutionContext, dbt: DbtCliResource) -> Iterat
     yield from dbt.cli(["build"], context=context).stream()
 
 
+@dg.asset(deps=["mart_job_corpus"], group_name="gold", kinds={"python", "duckdb"})
+def job_matches(duckdb: DuckDBResource) -> dg.MaterializeResult:
+    """Active job ads ranked per profile area with BM25; one row per area and ad."""
+    profile = load_profile()
+    with duckdb.get_connection() as connection:
+        counts = bm25.rank_profile(connection, profile)
+    return dg.MaterializeResult(metadata={"matches_per_area": counts})
+
+
 defs = dg.Definitions(
-    assets=[raw_ba, dbt_models],
+    assets=[raw_ba, dbt_models, job_matches],
     resources={"duckdb": duckdb_resource, "dbt": dbt_resource},
     # DuckDB allows one writing process: run the steps of a run one after another.
     executor=dg.in_process_executor,

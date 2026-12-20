@@ -26,3 +26,11 @@ def test_dbt_sources_depend_on_the_ingestion_assets() -> None:
     assert graph.get(dg.AssetKey("stg_ba_sightings")).parent_keys == {
         dg.AssetKey("raw_ba_sightings")
     }
+
+
+def test_job_matches_follow_the_corpus() -> None:
+    graph = defs.resolve_asset_graph()
+
+    assert graph.get(dg.AssetKey("job_matches")).parent_keys == {
+        dg.AssetKey("mart_job_corpus")
+    }
