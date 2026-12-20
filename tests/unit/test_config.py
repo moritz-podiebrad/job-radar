@@ -1,11 +1,18 @@
 """Tests for loading the application settings."""
 
+import json
 from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
-from job_radar.config import Settings, load_params, load_profile, load_search_config
+from job_radar.config import (
+    Profile,
+    Settings,
+    load_params,
+    load_profile,
+    load_search_config,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -128,3 +135,12 @@ def test_profile_rejects_area_without_keywords(tmp_path: Path) -> None:
 
     with pytest.raises(ValidationError):
         load_profile(path)
+
+
+def test_profile_schema_matches_model() -> None:
+    # VS Code checks profiles against this file, so it must follow the model.
+    path = PROFILES_DIR / "profile.schema.json"
+
+    schema = json.loads(path.read_text(encoding="utf-8"))
+
+    assert schema == Profile.model_json_schema(), "regenerate the schema (README)"

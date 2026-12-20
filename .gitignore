@@ -230,6 +230,7 @@ __marimo__/
 /config/search.yaml
 /profiles/*
 !/profiles/example.yaml
+!/profiles/profile.schema.json
 
 # dbt artifacts, created when dbt runs
 /dbt/target/

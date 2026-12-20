@@ -1,0 +1,69 @@
+{
+  "$defs": {
+    "Area": {
+      "additionalProperties": false,
+      "description": "A named group of keywords; the digest lists the best ads per area.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "keywords": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Keywords",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "keywords"
+      ],
+      "title": "Area",
+      "type": "object"
+    },
+    "ProfileFilters": {
+      "additionalProperties": false,
+      "description": "Hard filters on structured fields; a missing value never excludes an ad.",
+      "properties": {
+        "exclude_temp_agency": {
+          "default": false,
+          "title": "Exclude Temp Agency",
+          "type": "boolean"
+        },
+        "countries": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Countries",
+          "type": "array"
+        }
+      },
+      "title": "ProfileFilters",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Personal search profile from ``profiles/profile.yaml``.",
+  "properties": {
+    "areas": {
+      "items": {
+        "$ref": "#/$defs/Area"
+      },
+      "minItems": 1,
+      "title": "Areas",
+      "type": "array"
+    },
+    "filters": {
+      "$ref": "#/$defs/ProfileFilters"
+    }
+  },
+  "required": [
+    "areas"
+  ],
+  "title": "Profile",
+  "type": "object"
+}
