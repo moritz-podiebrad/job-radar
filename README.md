@@ -78,6 +78,7 @@ In the UI, open **Assets** and click **Materialize all**. The ingestion runs fir
 | Run all pre-commit hooks | `uv run pre-commit run --all-files` |
 | Build dbt models without Dagster | `uv run --env-file .env dbt build --project-dir dbt --profiles-dir dbt` |
 | Refresh the dbt manifest (after dbt changes, before `pytest`) | `uv run --env-file .env dbt parse --project-dir dbt --profiles-dir dbt` |
+| Regenerate the profile schema (after changing the profile model) | `uv run python -c "import json, pathlib; from job_radar.config import Profile; pathlib.Path('profiles/profile.schema.json').write_text(json.dumps(Profile.model_json_schema(), indent=2) + '\n', encoding='utf-8', newline='\n')"` |
 
 ## Project structure
 

@@ -89,6 +89,7 @@ Lokale Data-Engineering-Pipeline: lädt täglich Stellenanzeigen (Bundesagentur 
 | Dagster-UI + Daemon (ab M1) | `uv run dagster dev` |
 | dbt (ab M2; dbt liest `.env` nicht selbst) | `uv run --env-file .env dbt build --project-dir dbt --profiles-dir dbt` |
 | dbt-Manifest neu erzeugen (nach dbt-Änderungen vor `pytest`; `dagster dev` macht das selbst) | `uv run --env-file .env dbt parse --project-dir dbt --profiles-dir dbt` |
+| Profil-Schema neu erzeugen (nach Änderungen am Profil-Modell; ein Test prüft den Gleichstand) | `uv run python -c "import json, pathlib; from job_radar.config import Profile; pathlib.Path('profiles/profile.schema.json').write_text(json.dumps(Profile.model_json_schema(), indent=2) + '\n', encoding='utf-8', newline='\n')"` |
 
 ## Stand
 
